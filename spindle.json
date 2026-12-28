@@ -1,11 +1,13 @@
 {
-  "version": "1.0.0",
-  "name": "내 단축어",
+  "version": "2.0.0",
+  "name": "내 단축어 + 문자",
   "identifier": "my_shortcuts",
   "author": "me",
-  "description": "입력창에 / 를 치면 저장해 둔 단축어 목록이 뜹니다. 목록에서 바로 추가, 수정, 고정할 수 있습니다.",
+  "description": "/ 단축어 목록과 휴대폰 문자. 문자는 본편과 따로 저장됩니다.",
   "permissions": [
-    "interceptor"
+    "interceptor",
+    "generation",
+    "chat_mutation"
   ],
   "entry_backend": "backend.js",
   "entry_frontend": "frontend.js",

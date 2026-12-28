@@ -30,6 +30,65 @@ const CSS = `
 .msc-empty{padding:20px 14px;text-align:center;color:var(--lumiverse-text-muted,#999)}
 .msc-slash{width:36px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--lumiverse-text-dim,var(--lumiverse-text-muted,#999));font:600 18px/1 sans-serif;cursor:pointer;padding:0}
 .msc-slash[data-on],.msc-slash:hover{color:var(--lumiverse-text,#eee);background:var(--lumiverse-fill,rgba(128,128,128,.14))}
+:root{--ph-sms:block;--ph-rep:none}
+.sms{--b:#fff;--h:#fff5f7;--t:#241a1e;--m:#7a666d;--l:#f0dfe4;--o:#f1f0f3;--p:#d92f62;--pt:#fff;--f:#f7f3f5;position:fixed;inset:0;z-index:10040;display:grid;place-items:center;padding:20px;background:rgba(20,8,14,.42);font:15.5px/1.5 var(--lumiverse-font-family,system-ui,sans-serif);color:var(--t);word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+html[data-theme-mode="dark"] .sms{--b:#161214;--h:#21181c;--t:#f7eff2;--m:#b7a2aa;--l:#382a30;--o:#2c2629;--p:#d92f62;--f:#251d21}
+.sms[hidden]{display:none}
+.sms *{box-sizing:border-box}
+.sms button,.sms textarea,.sms input{font:inherit;color:inherit}
+.sms-win{display:flex;flex-direction:column;width:min(430px,100%);height:min(760px,100%);overflow:hidden;border-radius:26px;background:var(--b);box-shadow:0 18px 60px rgba(0,0,0,.35)}
+.sms-top{flex:none;display:flex;align-items:center;gap:8px;min-height:62px;padding:8px 10px 8px 14px;background:var(--h);border-bottom:1px solid var(--l)}
+.sms-top h2{flex:1;min-width:0;margin:0;font-size:19px;line-height:1.35;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sms-ib{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.sms-ib:hover{background:var(--f)}
+.sms-ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sms-av{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#8a5d74 center 22%/cover;color:#fff;font-size:20px;font-weight:700}
+.sms-av.s{width:38px;height:38px;font-size:15px}
+.sms-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 0}
+.sms-row{display:flex;align-items:center;gap:13px;width:100%;padding:10px 16px;border:0;background:transparent;text-align:left;cursor:pointer}
+.sms-row:hover{background:var(--f)}
+.sms-row div{flex:1;min-width:0}
+.sms-row b,.sms-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sms-row b{font-size:16.5px;font-weight:600}
+.sms-row small{font-size:14px;color:var(--m)}
+.sms-add{display:flex;gap:8px;padding:12px 16px}
+.sms-add input{flex:1;min-width:0;min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:12px;background:var(--b);font-size:16px}
+.sms-btn{min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--f);font-weight:600;cursor:pointer}
+.sms-btn.main{background:var(--p);color:var(--pt)}
+.sms-btn.bad{color:#d3283c}
+.sms-know{flex:none;display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 16px;border-bottom:1px solid var(--l);font-size:14px;color:var(--m);cursor:pointer}
+.sms-know span{flex:1}
+.sms-know input{appearance:none;flex:none;position:relative;width:46px;height:28px;margin:0;border-radius:99px;background:#b9acb1;cursor:pointer}
+.sms-know input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.sms-know input:checked{background:var(--p)}
+.sms-know input:checked::after{left:21px}
+.sms-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 10px;display:flex;flex-direction:column;gap:4px}
+.sms-log>:first-child{margin-top:auto}
+.sms-b{max-width:80%;padding:9px 14px;border:0;border-radius:20px;background:var(--o);text-align:left;white-space:pre-wrap;cursor:pointer;align-self:flex-start}
+.sms-b em{display:block;margin-top:1px;font-style:normal;font-size:14px;color:var(--m)}
+.sms-b.me{align-self:flex-end;background:var(--p);color:var(--pt)}
+.sms .sms-b.me{color:var(--pt)}
+.sms-b.me:has(+.sms-b:not(.me)),.sms-b:not(.me):has(+.sms-b.me){margin-bottom:10px}
+.sms-note{align-self:center;margin:6px 0;font-size:13px;color:var(--m);text-align:center}
+.sms-seen{align-self:flex-end;margin:1px 6px 6px;font-size:12.5px;color:var(--m)}
+.sms-acts{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.sms-acts.r{justify-content:flex-end}
+.sms-acts button{min-height:38px;padding:4px 13px;border:1px solid var(--l);border-radius:99px;background:transparent;font-size:13.5px;color:var(--m);cursor:pointer}
+.sms-dots{display:flex;gap:5px;align-self:flex-start;padding:15px 16px;border-radius:20px;background:var(--o)}
+.sms-dots i{width:8px;height:8px;border-radius:50%;background:var(--m);animation:smsd 1.1s infinite}
+.sms-dots i:nth-child(2){animation-delay:.18s}.sms-dots i:nth-child(3){animation-delay:.36s}
+@keyframes smsd{0%,60%,100%{opacity:.35}30%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sms-dots i{animation:none}}
+.sms-err{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:#fde8eb;color:#8c1428;font-size:14px}
+.sms-err span{flex:1;min-width:180px}
+.sms-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--l)}
+.sms-in textarea{flex:1;min-width:0;height:44px;max-height:130px;padding:10px 16px;border:1px solid var(--l);border-radius:22px;background:var(--f);font-size:16px;line-height:22px;resize:none;outline:none}
+.sms-in textarea:focus{border-color:var(--p)}
+.sms-in .go{background:var(--p);color:#fff}
+.sms-in .go:hover{background:var(--p)}
+.sms-in .go:disabled{opacity:.45;cursor:default}
+.sms button:focus-visible,.sms input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+@media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
 .msc-panel button:focus-visible,.msc-slash:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 `;
 const PIN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 2 8 2v2l1 1v6l-3 3v2h5v6l1 1 1-1v-6h5v-2l-3-3V5l1-1z"/></svg>';
@@ -57,6 +116,187 @@ export function filterItems(items, q) {
   const hit = (x) => (x.name.toLowerCase().startsWith(k) ? 0 : x.name.toLowerCase().includes(k) ? 1 : x.desc.toLowerCase().includes(k) ? 2 : 9);
   return items.map((x, i) => ({ x, i, h: k ? hit(x) : 0 })).filter((r) => r.h < 9)
     .sort((a, b) => a.h - b.h || Number(b.x.pinned) - Number(a.x.pinned) || a.i - b.i).map((r) => r.x);
+}
+
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>',
+  up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+};
+// 받침에 맞는 조사
+const josa = (n, a, b) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return n + (c >= 0 && c < 11172 ? (c % 28 ? a : b) : b); };
+// 휴대폰 문자 화면
+function setupSms(ctx, el) {
+  const composer = ctx.composer;
+  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, menu = false, sure = "", picked = null, adding = "", loading = false;
+  const drafts = new Map();
+  const root = el("div", "sms");
+  root.hidden = true;
+  root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "문자");
+  document.body.append(root);
+  const send = (msg) => ctx.sendToBackend({ chatId: chat, ...msg });
+  const button = (cls, label, fn, text) => {
+    const b = el("button", cls, text); b.type = "button"; if (label) b.setAttribute("aria-label", label);
+    b.addEventListener("click", fn); return b;
+  };
+  const icon = (name, label, fn, cls = "") => { const b = button(`sms-ib ${cls}`.trim(), label, fn); b.innerHTML = ICON[name]; return b; };
+  // 채팅에 나온 캐릭터 그림을 프로필로 쓴다
+  const same = (a, b) => a === b || a.startsWith(b + " ") || b.startsWith(a + " ");
+  function findPhoto(name) {
+    for (const img of document.querySelectorAll('[data-component="MessageContent"] img[alt]')) {
+      const alt = img.getAttribute("alt").trim();
+      if (alt && same(alt, name)) { const src = img.getAttribute("src") || ""; if (/^(https?:|\/)/.test(src)) return src; }
+    }
+    return "";
+  }
+  function avatar(name, small) {
+    const a = el("span", small ? "sms-av s" : "sms-av"); a.setAttribute("aria-hidden", "true");
+    const src = avatars[name] || findPhoto(name);
+    if (src) a.style.backgroundImage = `url("${src.replace(/["\\()\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"))}")`;
+    else a.textContent = name[0] || "?";
+    return a;
+  }
+  function openApp(name) {
+    const id = composer.getState().chatId;
+    if (!id) return;
+    if (chat !== id) { threads = {}; names = []; avatars = {}; }
+    chat = id; open = true; who = name || null; error = ""; menu = false; picked = null; sure = ""; loading = true;
+    root.hidden = false;
+    send({ type: "sms_open" });
+    render(true);
+  }
+  function closeApp() { open = false; root.hidden = true; root.replaceChildren(); }
+  const contacts = () => [...new Set([...Object.keys(threads).sort((a, b) => stamp(b) - stamp(a)), ...names.filter((n) => !Object.keys(threads).some((t) => same(t, n)))])];
+  const stamp = (n) => { const i = threads[n]?.items; return i?.length ? parseInt(i[i.length - 1].id.slice(0, 8), 36) || 0 : 0; };
+  const show = (x) => (x.seen ? "읽음" : x.text);
+
+  function top(title, photo, back) {
+    const h = el("div", "sms-top");
+    if (back) h.append(icon("back", "문자 목록으로", () => { who = null; menu = false; picked = null; sure = ""; error = ""; render(true); }));
+    if (photo) h.append(avatar(photo, true));
+    h.append(el("h2", "", title));
+    if (photo) h.append(icon("more", "대화 메뉴", () => { menu = !menu; sure = ""; render(); }));
+    h.append(icon("x", "문자 닫기", closeApp));
+    return h;
+  }
+  function errorBar() {
+    const e = el("div", "sms-err"); e.setAttribute("role", "alert");
+    e.append(el("span", "", error));
+    if (needPermission) e.append(button("sms-btn main", "", allow, "허용하기"));
+    return e;
+  }
+  async function allow() {
+    try { await ctx.permissions.request(["generation", "chat_mutation"], { reason: "문자 답장을 AI에게 받아 오고, 지금 이야기를 참고하기 위해 필요해요." }); } catch { /* 거절하면 안내를 그대로 둔다 */ }
+    try { const g = await ctx.permissions.getGranted(); if (g.includes("generation") && g.includes("chat_mutation")) { error = ""; needPermission = false; loading = true; send({ type: "sms_open" }); } } catch { /* 다음에 다시 */ }
+    render();
+  }
+  function listView() {
+    const list = el("div", "sms-list");
+    for (const n of contacts()) {
+      const row = button("sms-row", "", () => { who = n; error = ""; picked = null; if (!threads[n]) send({ type: "sms_add", name: n }); render(true); });
+      const t = threads[n]?.items, last = t?.[t.length - 1], box = el("div");
+      box.append(el("b", "", n), el("small", "", last ? (last.me ? "나: " : "") + show(last) : "문자를 보내 보세요"));
+      row.append(avatar(n), box); list.append(row);
+    }
+    if (!contacts().length) list.append(el("p", "sms-note", loading ? "연락처를 찾는 중이에요…" : "아직 연락처가 없어요. 아래에 이름을 적어 추가해 보세요."));
+    const add = el("div", "sms-add"), input = el("input");
+    input.type = "text"; input.placeholder = "다른 사람 이름"; input.value = adding; input.setAttribute("aria-label", "추가할 이름");
+    input.addEventListener("input", () => { adding = input.value; });
+    const go = () => { const n = adding.trim(); if (!n) return; adding = ""; send({ type: "sms_add", name: n }); who = n; render(true); };
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) go(); });
+    add.append(input, button("sms-btn", "", go, "추가"));
+    return [top("문자"), ...(error ? [errorBar()] : []), list, add];
+  }
+  function threadView() {
+    const t = threads[who] || { items: [], linked: false, busy: false };
+    const know = el("label", "sms-know"), sw = el("input");
+    sw.type = "checkbox"; sw.checked = t.linked; sw.setAttribute("role", "switch");
+    sw.addEventListener("change", () => { t.linked = sw.checked; send({ type: "sms_link", name: who, on: sw.checked }); render(); });
+    know.append(el("span", "", t.linked ? `본편에서도 ${josa(who, "이", "가")} 이 문자를 기억해요` : "본편에 알리기 (지금은 문자에서만 알아요)"), sw);
+    const parts = [top(who, who, true), know];
+    if (menu) {
+      const m = el("div", "sms-acts"); m.style.padding = "8px 14px 0";
+      if (sure === "clear") m.append(button("sms-btn bad", "", () => { send({ type: "sms_clear", name: who }); menu = false; sure = ""; render(); }, "정말 모두 지우기"), button("", "", () => { sure = ""; render(); }, "취소"));
+      else m.append(button("", "", () => { menu = false; send({ type: "sms_more", name: who }); render(); }, `${josa(who, "이", "가")} 먼저 보내게 하기`), button("", "", () => { sure = "clear"; render(); }, "이 대화 모두 지우기"));
+      parts.push(m);
+    }
+    const log = el("div", "sms-log"); log.setAttribute("aria-live", "polite");
+    if (!t.items.length && !t.busy) log.append(el("p", "sms-note", `${who}에게 첫 문자를 보내 보세요.`));
+    t.items.forEach((x, i) => {
+      if (x.seen) { log.append(el("span", "sms-seen", "읽음")); return; }
+      const b = button(`sms-b${x.me ? " me" : ""}`, "", () => { picked = picked === x.id ? null : x.id; render(); });
+      b.append(document.createTextNode(x.text)); if (x.ko) b.append(el("em", "", x.ko));
+      log.append(b);
+      if (picked === x.id) { const a = el("div", `sms-acts${x.me ? " r" : ""}`); a.append(button("", "", () => { picked = null; send({ type: "sms_del", name: who, id: x.id }); render(); }, "이 문자 지우기")); log.append(a); }
+    });
+    const last = t.items[t.items.length - 1];
+    if (t.busy) { const d = el("div", "sms-dots"); d.setAttribute("aria-label", `${who} 입력 중`); d.append(el("i"), el("i"), el("i")); log.append(d); }
+    else if (last && !last.main) { const a = el("div", `sms-acts${last.me ? " r" : ""}`); a.append(button("", "", () => { error = ""; send({ type: "sms_again", name: who }); if (threads[who]) threads[who].busy = true; render(true); }, last.me ? "답장 받기" : "답장 다시 받기")); log.append(a); }
+    parts.push(log);
+    if (error) parts.push(errorBar());
+    const bar = el("div", "sms-in"), ta = el("textarea");
+    ta.rows = 1; ta.placeholder = "문자 보내기"; ta.value = drafts.get(who) || ""; ta.setAttribute("aria-label", `${who}에게 보낼 문자`);
+    const go = icon("up", "보내기", () => submit(ta), "go"); go.disabled = t.busy || !ta.value.trim();
+    const fit = () => { ta.style.height = "44px"; ta.style.height = Math.min(ta.scrollHeight + 2, 130) + "px"; };
+    ta.addEventListener("input", () => { drafts.set(who, ta.value); go.disabled = !!threads[who]?.busy || !ta.value.trim(); fit(); });
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); submit(ta); } });
+    bar.append(ta, go); parts.push(bar);
+    requestAnimationFrame(fit);
+    return parts;
+  }
+  function submit(ta) {
+    const text = ta.value.trim(), n = who;
+    if (!text || threads[n]?.busy) return;
+    drafts.delete(n); error = ""; picked = null;
+    threads[n] = threads[n] || { items: [], linked: false };
+    threads[n].items = [...threads[n].items, { id: "tmp", me: true, text }]; threads[n].busy = true;
+    send({ type: "sms_send", name: n, text });
+    render(true);
+    root.querySelector(".sms-in textarea")?.focus({ preventScroll: true });
+  }
+  function render(bottom) {
+    if (!open) return;
+    const oldLog = root.querySelector(".sms-log"), oldTa = root.querySelector(".sms-in textarea,.sms-add input");
+    const stick = bottom || !oldLog || oldLog.scrollHeight - oldLog.scrollTop - oldLog.clientHeight < 60;
+    const keep = oldLog?.scrollTop || 0, focus = oldTa && document.activeElement === oldTa ? [oldTa.tagName, oldTa.selectionStart, oldTa.selectionEnd] : null;
+    const win = el("div", "sms-win"); win.append(...(who ? threadView() : listView()));
+    root.replaceChildren(win);
+    const log = root.querySelector(".sms-log"); if (log) log.scrollTop = stick ? log.scrollHeight : keep;
+    const f = focus && root.querySelector(".sms-in textarea,.sms-add input");
+    if (f && f.tagName === focus[0]) { f.focus({ preventScroll: true }); try { f.setSelectionRange(focus[1], focus[2]); } catch { /* 길이가 바뀐 경우 */ } }
+  }
+  // 휴대폰 키보드가 올라오면 그만큼 줄인다
+  const vv = window.visualViewport;
+  const fitView = () => { if (!vv) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1; const cut = window.innerHeight - vv.height > 120; root.style.height = cut ? `${vv.height / scale}px` : ""; root.style.bottom = cut ? "auto" : ""; root.style.top = cut ? `${vv.offsetTop / scale}px` : ""; const log = root.querySelector(".sms-log"); if (cut && log) log.scrollTop = log.scrollHeight; };
+  vv?.addEventListener("resize", fitView);
+  const onPhone = (e) => {
+    const hit = e.composedPath().find((n) => n instanceof Element && n.getAttribute("data-ph") === "sms");
+    if (!hit) return;
+    e.preventDefault(); openApp((hit.getAttribute("data-n") || "").trim());
+  };
+  document.addEventListener("click", onPhone, true);
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape") closeApp(); e.stopPropagation(); });
+  root.addEventListener("pointerdown", (e) => { if (e.target === root) closeApp(); });
+  return {
+    openApp,
+    message(m) {
+      if (m?.type === "sms" && m.chatId === chat) {
+        threads = m.threads || {}; avatars = { ...avatars, ...(m.avatars || {}) };
+        if (m.names) {
+          names = m.names; loading = false;
+          const map = {};
+          for (const n of contacts()) if (!avatars[n]) { const src = findPhoto(n); if (src) avatars[n] = map[n] = src; }
+          if (Object.keys(map).length) send({ type: "sms_avatars", map });
+        }
+        render(); return true;
+      }
+      if (m?.type === "sms_error" && m.chatId === chat) { error = m.message || "답장을 받지 못했어요."; needPermission = m.permission === true; loading = false; render(); return true; }
+      return false;
+    },
+    chatChanged(id) { if (open && id !== chat) closeApp(); },
+    dispose() { document.removeEventListener("click", onPhone, true); vv?.removeEventListener("resize", fitView); root.remove(); },
+  };
 }
 
 export function setup(ctx) {
@@ -98,6 +338,7 @@ export function setup(ctx) {
     if (text !== undefined) n.textContent = text;
     return n;
   };
+  const sms = setupSms(ctx, el);
   const btn = (text, cls, onClick) => {
     const b = el("button", `msc-btn ${cls || ""}`.trim(), text);
     b.type = "button";
@@ -169,6 +410,7 @@ export function setup(ctx) {
     const foot = el("div", "msc-foot");
     foot.append(
       btn("여러 개 넣기 · 백업", "", () => { form = { text: "" }; view = "bulk"; error = ""; render(); }),
+      btn("문자", "", () => { close(); sms.openApp(); }),
       el("span", "msc-sp"),
       btn("+ 단축어 추가", "main", () => { form = { name: browse || !token ? "" : token.q, desc: "", content: "" }; view = "form"; error = ""; render(); }),
     );
@@ -253,6 +495,7 @@ export function setup(ctx) {
   function sync() {
     if (view === "form" || view === "bulk") return;
     const st = composer.getState();
+    sms.chatChanged(st.chatId);
     if (!st.mounted) { if (view !== "closed") close(); return; }
     const f = field();
     const caret = f && document.activeElement === f && f.value === st.text ? f.selectionStart : st.text.length;
@@ -301,6 +544,7 @@ export function setup(ctx) {
   const offs = [
     composer.onChange(sync),
     ctx.onBackendMessage((m) => {
+      if (sms.message(m)) return;
       if (m?.type === "list") { items = Array.isArray(m.items) ? m.items : []; if (view === "list") render(); }
       else if (m?.type === "done" && m.req === pending) { pending = null; if (view === "form" || view === "bulk") back(); }
       else if (m?.type === "error" && (m.req === pending || !m.req)) { pending = null; error = m.message || "저장하지 못했어요."; if (view !== "closed") render(); }
@@ -313,6 +557,6 @@ export function setup(ctx) {
     window.removeEventListener("keydown", onKey, true);
     document.removeEventListener("pointerdown", onOutside, true);
     for (const off of offs) off();
-    panel.remove(); slash.remove();
+    sms.dispose(); panel.remove(); slash.remove();
   };
 }
