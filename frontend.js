@@ -182,6 +182,18 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .sms .nt-more{flex-direction:column;align-items:stretch;padding:12px;border-radius:14px;background:var(--o)}.sms .nt-more .sms-btn{flex:none;width:100%;background:var(--b)}
 .nt-names{margin:0;padding:0 0 0 18px;max-height:min(34dvh,260px);overflow:auto;color:var(--t);font-size:14px;line-height:1.6;list-style:disc}
 .nt-ask div{display:flex;flex-wrap:wrap;gap:8px}
+.nt-chips button[aria-pressed=true]{background:var(--p);border-color:var(--p);color:var(--pt);font-weight:600}
+.nt-fam{display:flex;flex-direction:column;gap:10px;color:var(--t);font-size:15.5px;line-height:1.6;user-select:text;-webkit-user-select:text}
+.nt-fam h3{margin:4px 2px 0;font-size:20px;line-height:1.35;font-weight:700}
+.nt-fam h3 small{margin-left:8px;font-size:13px;font-weight:600;color:var(--p)}
+.nt-fam section{padding:13px 16px 14px;border-radius:14px;background:var(--o)}
+.nt-fam h4{margin:0 0 5px;font-size:13.5px;font-weight:700;color:var(--p)}
+.nt-fam h5{margin:11px 0 1px;font-size:16px;font-weight:700}
+.nt-fam h4+h5{margin-top:0}
+.nt-body .nt-fam p{margin:0;color:inherit;font-size:inherit}
+.nt-fam ul{margin:0;padding:0 0 0 17px;list-style:disc}
+.nt-fam li{margin:2px 0}
+.nt-fam li::marker{color:var(--m)}
 .nt-ask .sms-btn:not(.main){background:var(--b)}
 .nt-body .sms-row{padding:10px 4px;border-bottom:1px solid var(--l)}
 [class*="_addonCard_"] textarea[class*="_addonContent_"]{min-height:200px;max-height:52vh;max-height:52dvh;field-sizing:content;padding:12px 14px;font-size:16px;line-height:1.65}
@@ -217,6 +229,7 @@ export function filterItems(items, q) {
 }
 
 const ICON = {
+  fam: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6zM9 11.500l2 2 4-4"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>',
@@ -463,7 +476,7 @@ function setupSms(ctx, el) {
 function setupNote(ctx, el) {
   const composer = ctx.composer;
   const MAX = 20000;
-  let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, canReturn = false, manage = false, filling = [];
+  let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, canReturn = false, manage = false, filling = [], fams = null, famId = "", famNeed = false;
   const root = el("div", "sms note");
   root.hidden = true;
   root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "유저노트");
@@ -473,12 +486,12 @@ function setupNote(ctx, el) {
   const icon = (name, label, fn) => { const b = button("sms-ib", undefined, fn, label); b.innerHTML = ICON[name]; return b; };
   const dirty = () => loaded && (text !== saved || !!(edit && (edit.title !== edit.was.title || edit.text !== edit.was.text)));
 
-  function openNote() {
+  function openNote(first) {
     const id = composer.getState().chatId;
     if (!id) return;
-    chat = id; open = true; loaded = false; tab = "chat"; text = saved = ""; error = status = ""; ask = edit = null; tries = 0;
+    chat = id; open = true; loaded = false; tab = first || "chat"; fams = null; famId = ""; famNeed = false; text = saved = ""; error = status = ""; ask = edit = null; tries = 0;
     root.hidden = false;
-    fetchNote(); render();
+    fetchNote(); render(); if (tab === "fam") openFam();
   }
   function fetchNote() {
     clearTimeout(timer);
@@ -601,6 +614,43 @@ function setupNote(ctx, el) {
     addRows();
     return body;
   }
+  // 가문 탭: 전역 애드온의 가문 글을 보기 좋게 보여 준다. 읽기만 한다.
+  async function openFam(asked) {
+    let ok = false;
+    try { ok = (await ctx.permissions.getGranted()).includes("personas"); } catch { /* 아래에서 안내한다 */ }
+    if (!ok && asked) ok = await allowed("전역 애드온 라이브러리에 적어 둔 가문 글을 보여 주기 위해 필요해요.");
+    famNeed = !ok; if (ok) error = "";
+    if (ok) ctx.sendToBackend({ type: "note_family", chatId: chat });
+    render();
+  }
+  function famView() {
+    const body = el("div", "nt-body");
+    if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
+    if (famNeed) { const acts = el("div", "nt-acts"); acts.append(button("sms-btn main", "가문 불러오기", () => openFam(true))); body.append(el("p", "", "애드온에 적어 둔 가문을 여기서 바로 볼 수 있어요."), acts); return body; }
+    if (!fams) { if (!error) body.append(el("p", "", "가문을 불러오는 중이에요…")); return body; }
+    if (!fams.length) { body.append(el("p", "", "애드온에서 가문 글을 찾지 못했어요. 애드온 이름에 ‘가문’을 넣으면 여기에 나와요.")); return body; }
+    const now = fams.find((f) => f.id === famId), chips = el("div", "nt-chips");
+    for (const f of fams) {
+      const b = button("", f.on ? `● ${f.title}` : f.title, () => { const x = chips.scrollLeft; famId = f.id; render(); const c = root.querySelector(".nt-chips"); if (c) c.scrollLeft = x; }, f.on ? `${f.title}, 지금 켜짐` : f.title);
+      b.setAttribute("aria-pressed", String(f === now)); chips.append(b);
+    }
+    body.append(chips);
+    if (!now) { body.append(el("p", "", "보고 싶은 가문을 눌러 보세요.")); return body; }
+    const page = el("div", "nt-fam"), title = el("h3", "", now.title);
+    if (now.on) title.append(el("small", "", "지금 켜짐"));
+    page.append(title);
+    let box = null, ul = null;
+    const into = () => { if (!box) { box = el("section"); page.append(box); } return box; };
+    for (const raw of now.text.split("\n")) {
+      const l = raw.trim(), h = /^(?:■|#{1,4})\s*(.+)$/.exec(l), li = /^[-*•·]\s+(.+)$/.exec(l);
+      if (!l) { ul = null; continue; }
+      if (h) { box = null; ul = null; into().append(el("h4", "", h[1])); }
+      else if (li) { if (!ul) { ul = el("ul"); into().append(ul); } ul.append(el("li", "", li[1])); }
+      else { ul = null; into().append(el(/^[^·]{1,14} · .{2,60}[)）]$/.test(l) ? "h5" : "p", "", l)); }
+    }
+    body.append(page);
+    return body;
+  }
   async function allowed(reason) {
     try {
       let g = await ctx.permissions.getGranted();
@@ -646,12 +696,12 @@ function setupNote(ctx, el) {
     win.append(top);
     if (!edit) {
       const tabs = el("div", "nt-tabs"); tabs.setAttribute("role", "tablist");
-      for (const [k, label] of [["chat", "이 채팅"], ["box", list.length ? `보관함 ${list.length}` : "보관함"]]) {
-        const b = button("", label, () => { tab = k; ask = null; error = status = ""; render(); }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === k)); tabs.append(b);
+      for (const [k, label] of [["chat", "이 채팅"], ["box", list.length ? `보관함 ${list.length}` : "보관함"], ["fam", "가문"]]) {
+        const b = button("", label, () => { tab = k; ask = null; error = status = ""; render(); if (k === "fam") openFam(); }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === k)); tabs.append(b);
       }
       win.append(tabs);
     }
-    const body = edit ? editView() : tab === "box" ? boxView() : chatView();
+    const body = edit ? editView() : tab === "box" ? boxView() : tab === "fam" ? famView() : chatView();
     if (ask?.kind === "leave") {
       const back = ask.back;
       body.append(askBox("저장하지 않은 내용이 있어요.", button("sms-btn main", "계속 쓰기", () => { ask = null; render(); }), button("sms-btn bad", "저장 안 하고 나가기", () => { ask = null; edit = null; error = ""; if (back) render(); else shut(); })));
@@ -668,6 +718,13 @@ function setupNote(ctx, el) {
   return {
     openNote,
     message(m) {
+      if (m?.type === "note_fam") {
+        if (!open || m.chatId !== chat) return true;
+        fams = Array.isArray(m.list) ? m.list : [];
+        if (!fams.some((f) => f.id === famId)) famId = fams.find((f) => f.on)?.id || "";
+        if (tab === "fam") render();
+        return true;
+      }
       if (m?.type !== "note" && m?.type !== "note_error") return false;
       if (!open || m.chatId !== chat) return true;
       if (m.type === "note_error") { error = m.message || "저장하지 못했어요."; status = ""; render(); return true; }
@@ -736,7 +793,7 @@ export function setup(ctx) {
   const note = setupNote(ctx, el);
   // 입력창 ⋯(부가 기능) 메뉴에도 넣는다
   const menus = [];
-  for (const [mid, label, icon, run] of [["user-note", "유저노트", ICON.note, () => note.openNote()], ["texts", "문자", ICON.chat, () => sms.openApp()]]) {
+  for (const [mid, label, icon, run] of [["user-note", "유저노트", ICON.note, () => note.openNote()], ["family", "가문 보기", ICON.fam, () => note.openNote("fam")], ["texts", "문자", ICON.chat, () => sms.openApp()]]) {
     try { const h = ctx.ui.registerInputBarAction({ id: mid, label, iconSvg: icon }); h.onClick(run); menus.push(h); } catch { /* 없어도 / 버튼으로 열 수 있다 */ }
   }
   // 서버 쪽이 늦게 켜지면 첫 요청이 사라진다. 목록을 받을 때까지 다시 묻는다.

@@ -177,9 +177,33 @@ export function fillPlan(addons, items) {
   }
   return { hits, miss, same };
 }
+// 전역 애드온 중 가문 글만 골라 보여 준다. 지금 채팅의 페르소나 글에 들어 있으면 켜진 것으로 본다.
+export function families(addons, persona, me) {
+  const tight = (t) => String(t || "").replace(/\s+/g, ""), now = tight(persona), out = [];
+  for (const a of addons) {
+    const raw = String(a.content || "").replace(/\r/g, "").trim(), label = noteTitle(a.label);
+    if (!raw || !(/^\[?\s*가문|가문|family/i.test(label) || /^\[가문/.test(raw))) continue;
+    const head = /^\[([^\]\n]{1,80})\]\s*/.exec(raw), inner = (t) => t.replace(/^\[|\]$/g, "").split(/[|｜:：]/).pop().trim();
+    const title = (/^\[/.test(label) ? inner(label) : label) || (head ? inner(head[1]) : "가문");
+    const body = raw.slice(head ? head[0].length : 0), key = body.split("\n").map((l) => l.trim()).filter((l) => l.length > 7 && !/^■|\{/.test(l)).slice(0, 12).map(tight);
+    const on = !!key.length && key.filter((l) => now.includes(l)).length >= key.length * 0.8;
+    const text = body.replace(/\{\{user\}\}|\{user\}/gi, me || "나").trim();
+    if (!out.some((f) => f.text === text)) out.push({ id: String(a.id ?? out.length), title, text, on });
+  }
+  return out.sort((x, y) => y.on - x.on || x.title.localeCompare(y.title, "ko"));
+}
+async function sendFamilies(msg, userId, sessionId, chatId) {
+  const addons = (await spindle.global_addons.list({ limit: 200, userId }))?.data || [], data = await loadSms(userId, chatId);
+  let me = data.me, mine = "";
+  try { const card = await readCard(userId, chatId, [block("persona", { marker: "persona_description" })]); me = card.me; mine = card.text; }
+  catch (e) { console.warn("[내 단축어] 페르소나를 읽지 못함", e); }
+  const live = livePersona(data, mainSystem.get(`${userId}:${chatId}`), mine);
+  spindle.sendToFrontend({ type: "note_fam", chatId, list: families(addons, live.text, me) }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
+}
 async function handleNote(msg, userId, sessionId) {
   const chatId = String(msg.chatId || "");
   if (!chatId) return;
+  if (msg.type === "note_family") return sendFamilies(msg, userId, sessionId, chatId);
   const text = String(msg.text ?? "").replace(/\r/g, "").slice(0, NOTE_MAX);
   let list = await savedNotes(userId), added, fill;
   if (msg.type === "note_save") await writeNote(userId, noteFile(chatId), text, { text });
