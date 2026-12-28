@@ -111,6 +111,7 @@ html[data-theme-mode="dark"] .sms .sms-btn.bad{color:#ff8a98}
 .sms-btn:disabled{opacity:.45;cursor:default}
 .nt-ask{flex:none;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--o)}
 .nt-ask p{color:var(--t)}
+.sms .nt-more{flex-direction:column;align-items:stretch;padding:12px;border-radius:14px;background:var(--o)}.sms .nt-more .sms-btn{flex:none;width:100%;background:var(--b)}
 .nt-names{margin:0;padding:0 0 0 18px;max-height:min(34dvh,260px);overflow:auto;color:var(--t);font-size:14px;line-height:1.6;list-style:disc}
 .nt-ask div{display:flex;flex-wrap:wrap;gap:8px}
 .nt-ask .sms-btn:not(.main){background:var(--b)}
@@ -383,7 +384,7 @@ function setupSms(ctx, el) {
 function setupNote(ctx, el) {
   const composer = ctx.composer;
   const MAX = 20000;
-  let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, filling = [];
+  let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, canReturn = false, manage = false, filling = [];
   const root = el("div", "sms note");
   root.hidden = true;
   root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "유저노트");
@@ -441,7 +442,8 @@ function setupNote(ctx, el) {
       body.append(el("p", "", "보관함에서 꺼내 쓰기"), chips);
     } else {
       const chips = el("div", "nt-chips"); chips.append(button("", "애드온 가져오기", bring));
-      body.append(el("p", "", "이 채팅에 적용될 나만의 노트를 적어 보세요."), chips);
+      body.append(el("p", "", "이 채팅에 적용될 나만의 노트를 적어 보세요."));
+      if (!canReturn) body.append(chips); // 노트를 치운 뒤에는 다시 권하지 않는다
     }
     const line = el("div", "nt-line"), num = el("span", "", count(text.length)), out = el("output", "", status);
     const keep = button("sms-btn", "보관함에 저장", () => { ask = { kind: "keep", title: list.find((n) => n.text === saved)?.title || "" }; render(); root.querySelector(".nt-ask input")?.focus(); });
@@ -472,7 +474,7 @@ function setupNote(ctx, el) {
     const line = el("div", "nt-line"), num = el("span");
     const go = button("sms-btn main", "저장", () => { status = "저장하는 중이에요…"; send({ type: "note_keep", id: edit.id, title: edit.title, text: edit.text }); });
     const fresh = () => { num.textContent = count(edit.text.length); go.disabled = !edit.title.trim() || !edit.text.trim() || (edit.title === edit.was.title && edit.text === edit.was.text); };
-    const ta = area(edit.text, "보관한 노트 내용", "노트 내용", (v) => { edit.text = v; fresh(); });
+    const ta = area(edit.text, "노트 내용 고치기", "노트 내용", (v) => { edit.text = v; fresh(); });
     fresh(); line.append(num); body.append(input, ta, line);
     if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
     if (ask?.kind === "drop") body.append(askBox("보관함에서 지울까요? 이미 채팅에 넣은 노트는 그대로 있어요.", button("sms-btn bad", "지우기", () => { send({ type: "note_drop", id: edit.id }); edit = ask = null; render(); }), cancel()));
@@ -486,22 +488,38 @@ function setupNote(ctx, el) {
   function boxView() {
     const body = el("div", "nt-body");
     if (!list.length) body.append(el("p", "", "자주 쓰는 노트를 보관해 두면 어느 채팅에서든 꺼내 쓸 수 있어요."));
-    for (const n of list) {
-      const row = button("sms-row", undefined, () => startEdit(n)), box = el("div");
-      box.append(el("b", "", n.title), el("small", "", n.text.trim().split("\n")[0])); row.append(box); body.append(row);
-    }
+    const addRows = () => {
+      for (const n of list) {
+        const row = button("sms-row", undefined, () => startEdit(n)), box = el("div");
+        box.append(el("b", "", n.title), el("small", "", n.text.trim().split("\n")[0])); row.append(box); body.append(row);
+      }
+    };
     if (status || error) { const p = el("p", "", error || status); p.setAttribute("role", "status"); if (error) p.style.color = "#d3283c"; body.append(p); }
-    const acts = el("div", "nt-acts"); acts.append(button("sms-btn", "애드온 가져오기", bring), button("sms-btn main", "+ 새 노트", () => startEdit({ id: "", title: "", text: "" })));
+    const acts = el("div", "nt-acts"), tool = button("sms-btn", manage ? "애드온 관리 닫기" : "애드온 관리", () => { manage = !manage; status = error = ""; render(); });
+    tool.setAttribute("aria-expanded", String(manage));
+    acts.append(tool, button("sms-btn main", "+ 새 노트", () => startEdit({ id: "", title: "", text: "" })));
     if (ask?.kind === "fill") {
-      const n = ask.look.length, box = askBox(n ? `애드온 ${n}개를 파일에 있는 자세한 글로 바꿀까요? 지금 글은 따로 보관해서 되돌릴 수 있어요.` : ask.same ? "이미 파일과 똑같아요. 바꿀 것이 없어요." : "이 파일에 맞는 애드온을 찾지 못했어요.", ...(n ? [button("sms-btn main", `${n}개 바꾸기`, () => { const items = ask.items; ask = null; status = "바꾸는 중이에요…"; send({ type: "note_fill", items }); render(); })] : []), n ? cancel() : button("sms-btn", "닫기", () => { ask = null; render(); }));
-      const names = el("ul", "nt-names"); for (const x of ask.look) names.append(el("li", "", x)); if (n) box.insertBefore(names, box.lastChild);
+      const a = ask.look.length, b = ask.notes.length, n = a + b, box = askBox(n ? `${[a && `애드온 ${a}개`, b && `보관함 노트 ${b}개`].filter(Boolean).join("와 ")}를 파일에 있는 자세한 글로 바꿀까요? 지금 글은 따로 보관해서 되돌릴 수 있어요.` : ask.same ? "이미 파일과 똑같아요. 바꿀 것이 없어요." : "이 파일에 맞는 애드온을 찾지 못했어요.", ...(n ? [button("sms-btn main", "모두 바꾸기", () => { const items = ask.items; ask = null; status = "바꾸는 중이에요…"; send({ type: "note_fill", items }); render(); })] : []), n ? cancel() : button("sms-btn", "닫기", () => { ask = null; render(); }));
+      const names = el("ul", "nt-names"); for (const x of new Set([...ask.look, ...ask.notes])) names.append(el("li", "", x)); if (n) box.insertBefore(names, box.lastChild);
       if (ask.miss.length) box.insertBefore(el("p", "", `못 찾아서 그대로 두는 것: ${ask.miss.join(", ")}`), box.lastChild);
-      body.append(box); return body;
+      body.append(box); addRows(); return body;
     }
-    if (ask?.kind === "undo") { body.append(askBox("애드온을 파일로 채우기 전 글로 되돌릴까요? 그 뒤에 직접 고친 애드온은 그대로 둬요.", button("sms-btn main", "되돌리기", () => { ask = null; status = "되돌리는 중이에요…"; send({ type: "note_fill_undo" }); render(); }), cancel())); return body; }
-    const more = el("div", "nt-acts"); more.append(button("sms-btn", "파일로 애드온 채우기", fillFrom));
-    if (canUndo) more.append(button("sms-btn", "채우기 되돌리기", () => { ask = { kind: "undo" }; status = error = ""; render(); }));
-    body.append(acts, more);
+    if (ask?.kind === "undo") { body.append(askBox("파일로 채우기 전 글로 되돌릴까요? 그 뒤에 직접 고친 글은 그대로 둬요.", button("sms-btn main", "되돌리기", () => { ask = null; status = "되돌리는 중이에요…"; send({ type: "note_fill_undo" }); render(); }), cancel())); addRows(); return body; }
+    if (ask?.kind === "tidy") {
+      const n = ask.tidy.length, box = askBox(n ? `애드온에도 있는 노트 ${n}개를 보관함에서 치울까요? 애드온은 그대로 있어요.` : "치울 노트가 없어요. 애드온과 제목이 같은 노트만 찾아요.", ...(n ? [button("sms-btn main", "치우기", () => { ask = null; status = "치우는 중이에요…"; send({ type: "note_tidy" }); render(); }), cancel()] : [button("sms-btn", "닫기", () => { ask = null; render(); })]));
+      const names = el("ul", "nt-names"); for (const x of ask.tidy) names.append(el("li", "", x)); if (n) box.insertBefore(names, box.lastChild);
+      body.append(box); addRows(); return body;
+    }
+    body.append(acts);
+    if (manage) {
+      const more = el("div", "nt-acts nt-more");
+      more.append(button("sms-btn", "파일로 애드온 채우기", fillFrom), button("sms-btn", "애드온 가져오기", bring));
+      if (list.length) more.append(button("sms-btn", "애드온에 있는 노트 치우기", tidy));
+      if (canUndo) more.append(button("sms-btn", "채우기 되돌리기", () => { ask = { kind: "undo" }; status = error = ""; render(); }));
+      if (canReturn) more.append(button("sms-btn", "치운 노트 되살리기", () => { status = "되살리는 중이에요…"; send({ type: "note_tidy_undo" }); render(); }));
+      body.append(more);
+    }
+    addRows();
     return body;
   }
   async function allowed(reason) {
@@ -519,6 +537,10 @@ function setupNote(ctx, el) {
   async function bring() {
     if (!(await allowed("전역 애드온 라이브러리에 적어 둔 글을 유저노트 보관함으로 복사하기 위해 필요해요."))) return;
     error = ""; status = "가져오는 중이에요…"; send({ type: "note_import" }); render();
+  }
+  async function tidy() {
+    if (!(await allowed("어떤 노트가 애드온에도 있는지 확인하기 위해 필요해요."))) return;
+    error = ""; status = "찾는 중이에요…"; send({ type: "note_tidy_look" }); render();
   }
   // 파일에 적힌 자세한 글로 전역 애드온을 채운다. 무엇이 바뀌는지 먼저 보여 주고 물어본다.
   function fillFrom() {
@@ -541,7 +563,7 @@ function setupNote(ctx, el) {
     const old = root.querySelector("textarea"), pos = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd, old.scrollTop, old.getAttribute("aria-label")] : null;
     const win = el("div", "sms-win"), top = el("div", "sms-top");
     if (edit) top.append(icon("back", "보관함으로", () => { if (edit.title !== edit.was.title || edit.text !== edit.was.text) { ask = { kind: "leave", back: true }; render(); } else { edit = ask = null; error = ""; render(); } }));
-    top.append(el("h2", "", edit ? (edit.id ? "보관한 노트" : "새 노트") : "유저노트"), icon("x", "유저노트 닫기", close));
+    top.append(el("h2", "", edit ? (edit.id ? "노트 고치기" : "새 노트") : "유저노트"), icon("x", "유저노트 닫기", close));
     win.append(top);
     if (!edit) {
       const tabs = el("div", "nt-tabs"); tabs.setAttribute("role", "tablist");
@@ -571,13 +593,16 @@ function setupNote(ctx, el) {
       if (!open || m.chatId !== chat) return true;
       if (m.type === "note_error") { error = m.message || "저장하지 못했어요."; status = ""; render(); return true; }
       list = Array.isArray(m.list) ? m.list : [];
-      saved = String(m.text || ""); canUndo = !!m.canUndo;
+      const still = text === saved; saved = String(m.text || ""); if (loaded && still) text = saved; canUndo = !!m.canUndo; canReturn = !!m.canReturn;
       if (!loaded) { loaded = true; clearTimeout(timer); text = saved; error = ""; }
       else if (m.req === waiting) {
         if (status === "저장하는 중이에요…") status = "저장했어요";
         if (status === "보관하는 중이에요…") { status = "보관함에 넣었어요"; ask = null; }
         if (m.fill?.look) { ask = { kind: "fill", ...m.fill, items: filling }; status = ""; }
-        else if (m.fill && "done" in m.fill) status = `애드온 ${m.fill.done}개를 자세한 글로 바꿨어요`;
+        else if (m.fill?.tidy) { ask = { kind: "tidy", tidy: m.fill.tidy }; status = ""; }
+        else if (m.fill && "tidied" in m.fill) { status = `노트 ${m.fill.tidied}개를 치웠어요. 애드온은 그대로 있어요`; manage = false; }
+        else if (m.fill && "returned" in m.fill) status = `노트 ${m.fill.returned}개를 되살렸어요`;
+        else if (m.fill && "done" in m.fill) status = `${[m.fill.done && `애드온 ${m.fill.done}개`, m.fill.notes && `보관함 노트 ${m.fill.notes}개`].filter(Boolean).join("와 ")}를 자세한 글로 바꿨어요`;
         else if (m.fill && "undone" in m.fill) status = `${m.fill.undone}개를 되돌렸어요${m.fill.left ? `. 직접 고친 ${m.fill.left}개는 그대로 뒀어요` : ""}`;
         if (status === "가져오는 중이에요…") status = m.added ? `${m.added}개를 가져왔어요` : "이미 다 가져왔어요";
         if (edit) { const n = list.find((x) => x.title === edit.title.replace(/\s+/g, " ").trim()); if (n && n.text === edit.text) { edit = null; tab = "box"; } }

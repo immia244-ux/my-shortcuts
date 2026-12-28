@@ -118,15 +118,32 @@ async function readNote(userId, file, fallback, pick) {
   return v;
 }
 const chatNote = (userId, chatId) => readNote(userId, noteFile(chatId), "", (x) => (typeof x?.text === "string" ? x.text : ""));
-const savedNotes = (userId) => readNote(userId, NOTES, [], (x) => (Array.isArray(x?.items) ? x.items : []).filter((n) => n?.id && typeof n.text === "string").map((n) => ({ id: String(n.id), title: String(n.title || "제목 없음"), text: n.text })));
+const pickNotes = (x) => (Array.isArray(x?.items) ? x.items : []).filter((n) => n?.id && typeof n.text === "string").map((n) => ({ id: String(n.id), title: String(n.title || "제목 없음"), text: n.text }));
+const savedNotes = (userId) => readNote(userId, NOTES, [], pickNotes);
+const TIDY = "notes_tidy.json";
+const noteTitle = (label) => String(label || "").replace(/\s+/g, " ").trim().slice(0, 40) || "이름 없는 애드온";
 async function writeNote(userId, file, value, body) {
   await spindle.userStorage.setJson(file, { version: 1, ...body }, { userId });
   noteCache.set(`${userId}:${file}`, value);
 }
 const UNDO = "addon_undo.json";
 const undoList = (userId) => readNote(userId, UNDO, [], (x) => (Array.isArray(x?.items) ? x.items : []).filter((u) => u?.id && typeof u.old === "string" && typeof u.now === "string"));
+async function swapNotes(userId, list, moves) {
+  const to = new Map(moves.map((m) => [m.id, m]));
+  if (!list.some((n) => to.get(n.id)?.from === n.text)) return list;
+  const next = list.map((n) => (to.get(n.id)?.from === n.text ? { ...n, text: to.get(n.id).to } : n));
+  await writeNote(userId, NOTES, next, { items: next });
+  return next;
+}
+// 지금 채팅의 노트에 같은 글이 들어 있으면 그것도 맞춘다
+async function swapChat(userId, chatId, pairs) {
+  const was = await chatNote(userId, chatId);
+  let text = was;
+  for (const [a, b] of pairs) if (a.length > 20 && text.includes(a)) text = text.split(a).join(b);
+  if (text !== was && text.length <= NOTE_MAX) await writeNote(userId, noteFile(chatId), text, { text });
+}
 const flat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase();
-// 파일의 글마다 이름이 맞는 전역 애드온을 하나씩 찾는다. 확실하지 않으면 건드리지 않는다.
+// 파일의 글마다 이름이 맞는 글을 찾는다. 확실하지 않으면 건드리지 않는다.
 export function fillPlan(addons, items) {
   const hits = [], miss = [], used = new Set();
   let same = 0;
@@ -138,15 +155,19 @@ export function fillPlan(addons, items) {
     const free = addons.filter((a) => !used.has(a.id));
     let found = free.filter((a) => fits(flat(a.label)));
     if (!found.length) found = free.filter((a) => fits(flat(a.label + " " + String(a.content || "").slice(0, 120))));
-    if (found.length !== 1) { miss.push(String(it.name || "").slice(0, 40)); continue; }
-    const a = found[0], old = String(a.content || "").replace(/\r/g, "");
-    used.add(a.id);
-    // {{user}}가 누구인지 적은 문장은 지금 것을 그대로 쓴다
-    const head = /^\s*(\[[^\]\n]{1,60}\])/.exec(old)?.[1] || `[가문 배경 | ${String(it.name || "").slice(0, 40)}]`;
-    const me = old.replace(/^\s*\[[^\]\n]{1,60}\]\s*/, "").split(/(?<=[.!?。])\s+|\n+/).map((s) => s.trim()).filter((s) => /\{\{user\}\}|\{user\}/i.test(s)).join(" ");
-    const text = `${head} ${me || String(it.user || "").trim()}\n${body}`.slice(0, NOTE_MAX);
-    if (text === old) same++;
-    else hits.push({ id: a.id, label: String(a.label || "").replace(/\s+/g, " ").trim().slice(0, 60), old, text });
+    // 똑같은 가문이 여러 개면 가문 글로 표시된 것만 모두 맞춘다
+    if (found.length > 1) found = found.filter((a) => /^\s*\[가문/.test(String(a.label || "")) || /^\s*\[가문/.test(String(a.content || "")));
+    if (!found.length) { miss.push(String(it.name || "").slice(0, 40)); continue; }
+    for (const a of found) {
+      const old = String(a.content || "").replace(/\r/g, "");
+      used.add(a.id);
+      // {{user}}가 누구인지 적은 문장은 지금 것을 그대로 쓴다
+      const head = /^\s*(\[[^\]\n]{1,60}\])/.exec(old)?.[1] || `[가문 배경 | ${String(it.name || "").slice(0, 40)}]`;
+      const me = old.replace(/^\s*\[[^\]\n]{1,60}\]\s*/, "").split(/(?<=[.!?。])\s+|\n+/).map((s) => s.trim()).filter((s) => /\{\{user\}\}|\{user\}/i.test(s)).join(" ");
+      const text = `${head} ${me || String(it.user || "").trim()}\n${body}`.slice(0, NOTE_MAX);
+      if (text === old) same++;
+      else hits.push({ id: a.id, label: String(a.label || "").replace(/\s+/g, " ").trim().slice(0, 60), old, text });
+    }
   }
   return { hits, miss, same };
 }
@@ -173,7 +194,7 @@ async function handleNote(msg, userId, sessionId) {
     const got = (await spindle.global_addons.list({ limit: 200, userId }))?.data || [];
     const next = [...list];
     for (const a of got) {
-      const body = String(a.content || "").replace(/\r/g, "").slice(0, NOTE_MAX), name = String(a.label || "").replace(/\s+/g, " ").trim().slice(0, 40) || "이름 없는 애드온";
+      const body = String(a.content || "").replace(/\r/g, "").slice(0, NOTE_MAX), name = noteTitle(a.label);
       if (!body.trim() || next.some((n) => n.text === body)) continue;
       let title = name;
       for (let i = 2; next.some((n) => n.title === title); i++) title = `${name.slice(0, 35)} (${i})`;
@@ -182,32 +203,51 @@ async function handleNote(msg, userId, sessionId) {
     added = next.length - list.length;
     if (added) { list = next; await writeNote(userId, NOTES, list, { items: list }); }
   } else if (msg.type === "note_fill_look" || msg.type === "note_fill") {
-    // 파일에 적힌 글로 전역 애드온을 채운다. 먼저 보여 주고(look), 허락하면 바꾼다. 바꾸기 전 글은 따로 보관한다.
+    // 파일에 적힌 글로 전역 애드온과 보관함 노트를 채운다. 먼저 보여 주고(look), 허락하면 바꾼다. 바꾸기 전 글은 따로 보관한다.
     const plan = fillPlan((await spindle.global_addons.list({ limit: 200, userId }))?.data || [], msg.items);
-    if (msg.type === "note_fill_look") fill = { look: plan.hits.map((h) => h.label), miss: plan.miss, same: plan.same };
+    const box = fillPlan(list.map((n) => ({ id: n.id, label: n.title, content: n.text })), msg.items);
+    if (msg.type === "note_fill_look") fill = { look: plan.hits.map((h) => h.label), notes: box.hits.map((h) => h.label), miss: plan.miss.filter((x) => box.miss.includes(x)), same: plan.same + box.same };
     else {
-      const undo = await undoList(userId), keep = new Map(undo.map((u) => [u.id, u]));
-      // 같은 애드온을 두 번 바꿔도 맨 처음 글로 되돌릴 수 있게 한다
-      for (const h of plan.hits) { const u = keep.get(h.id); keep.set(h.id, { id: h.id, old: u && u.now === h.old ? u.old : h.old, now: h.text }); }
+      const undo = await undoList(userId), key = (u) => (u.note ? "n:" : "a:") + u.id, keep = new Map(undo.map((u) => [key(u), u]));
+      // 같은 글을 두 번 바꿔도 맨 처음 글로 되돌릴 수 있게 한다
+      for (const h of [...plan.hits, ...box.hits.map((x) => ({ ...x, note: true }))]) { const u = keep.get(key(h)); keep.set(key(h), { id: h.id, note: !!h.note, old: u && u.now === h.old ? u.old : h.old, now: h.text }); }
       const saved = [...keep.values()];
       await writeNote(userId, UNDO, saved, { items: saved });
       for (const h of plan.hits) await spindle.global_addons.update(h.id, { content: h.text }, userId);
-      const swap = new Map(plan.hits.map((h) => [h.old, h.text]));
-      if (list.some((n) => swap.has(n.text))) { list = list.map((n) => (swap.has(n.text) ? { ...n, text: swap.get(n.text) } : n)); await writeNote(userId, NOTES, list, { items: list }); }
-      fill = { done: plan.hits.length };
+      list = await swapNotes(userId, list, box.hits.map((h) => ({ id: h.id, from: h.old, to: h.text })));
+      await swapChat(userId, chatId, [...box.hits, ...plan.hits].map((h) => [h.old, h.text]));
+      fill = { done: plan.hits.length, notes: box.hits.length };
     }
   } else if (msg.type === "note_fill_undo") {
     const undo = await undoList(userId), now = new Map(((await spindle.global_addons.list({ limit: 200, userId }))?.data || []).map((a) => [a.id, String(a.content || "").replace(/\r/g, "")]));
-    // 그 뒤에 직접 고친 애드온은 건드리지 않는다
-    const back = undo.filter((u) => now.get(u.id) === u.now);
-    for (const u of back) await spindle.global_addons.update(u.id, { content: u.old }, userId);
-    const swap = new Map(back.map((u) => [u.now, u.old]));
-    if (list.some((n) => swap.has(n.text))) { list = list.map((n) => (swap.has(n.text) ? { ...n, text: swap.get(n.text) } : n)); await writeNote(userId, NOTES, list, { items: list }); }
+    // 그 뒤에 직접 고친 글은 건드리지 않는다
+    const back = undo.filter((u) => (u.note ? list.some((n) => n.id === u.id && n.text === u.now) : now.get(u.id) === u.now));
+    for (const u of back) if (!u.note) await spindle.global_addons.update(u.id, { content: u.old }, userId);
+    list = await swapNotes(userId, list, back.filter((u) => u.note).map((u) => ({ id: u.id, from: u.now, to: u.old })));
+    await swapChat(userId, chatId, [...back].sort((x, y) => y.note - x.note).map((u) => [u.now, u.old]));
     await writeNote(userId, UNDO, [], { items: [] });
     fill = { undone: back.length, left: undo.length - back.length };
+  } else if (msg.type === "note_tidy_look" || msg.type === "note_tidy") {
+    // 전역 애드온과 제목이 같은 노트(가져온 복사본)만 보관함에서 치운다. 애드온은 그대로 두고, 치운 노트는 되살릴 수 있게 남긴다.
+    const names = new Set(((await spindle.global_addons.list({ limit: 200, userId }))?.data || []).filter((a) => String(a.content || "").trim()).map((a) => noteTitle(a.label)));
+    const out = list.filter((n) => names.has(n.title) || names.has(n.title.replace(/ \(\d+\)$/, "")));
+    if (msg.type === "note_tidy_look") fill = { tidy: out.map((n) => n.title) };
+    else if (out.length) {
+      const old = await readNote(userId, TIDY, [], pickNotes), ids = new Set(out.map((n) => n.id)), kept = [...old.filter((n) => !ids.has(n.id)), ...out].slice(-400);
+      await writeNote(userId, TIDY, kept, { items: kept });
+      list = list.filter((n) => !ids.has(n.id));
+      await writeNote(userId, NOTES, list, { items: list });
+      fill = { tidied: out.length };
+    }
+  } else if (msg.type === "note_tidy_undo") {
+    const back = (await readNote(userId, TIDY, [], pickNotes)).filter((n) => !list.some((x) => x.id === n.id || x.title === n.title)).slice(0, 200 - list.length);
+    list = [...list, ...back];
+    await writeNote(userId, NOTES, list, { items: list });
+    await writeNote(userId, TIDY, [], { items: [] });
+    fill = { returned: back.length };
   } else if (msg.type !== "note_open") return;
-  const canUndo = (await undoList(userId)).length;
-  spindle.sendToFrontend({ type: "note", chatId, text: await chatNote(userId, chatId), list, added, fill, canUndo, req: msg.req }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
+  const canUndo = (await undoList(userId)).length, canReturn = (await readNote(userId, TIDY, [], pickNotes)).length;
+  spindle.sendToFrontend({ type: "note", chatId, text: await chatNote(userId, chatId), list, added, fill, canUndo, canReturn, req: msg.req }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
 }
 // 노트를 AI에게 전달할 글로 만든다
 export function noteBlock(text) {
