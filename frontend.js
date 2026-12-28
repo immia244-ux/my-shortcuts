@@ -90,7 +90,74 @@ html[data-theme-mode="dark"] .sms .sms-btn.bad{color:#ff8a98}
 .sms-in .go:hover{background:var(--p)}
 .sms-in .go:disabled{opacity:.45;cursor:default}
 .sms button:focus-visible,.sms input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
-@media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
+@media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top,.tx-top,.tx-h{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
+.sms.tx{--b:#fff;--h:rgba(249,249,251,.98);--t:#0b0b0d;--m:#6c6c73;--l:#d9d9de;--o:#e7e7ec;--p:#0a70eb;--pt:#fff;--f:#f1f1f4;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard",system-ui,sans-serif;font-size:16.5px;line-height:1.34}
+html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9;--m:#98989f;--l:#2b2b2f;--o:#28282c;--p:#0a70eb;--f:#1c1c1f}
+.tx .sms-win{position:relative}
+.tx-top{flex:none;position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:start;padding:8px 6px 9px;background:var(--h);border-bottom:1px solid var(--l)}
+.tx-top .sms-ib{color:var(--p)}
+.tx-top .sms-ib:last-child{justify-self:end}
+.tx-top .sms-ib svg{width:25px;height:25px}
+.tx-who{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:44px;padding:0 4px;border:0;background:transparent;cursor:pointer}
+.tx-who span:last-child{display:flex;align-items:center;gap:1px;max-width:100%;font-size:13px;line-height:1.3}
+.tx-who svg{width:12px;height:12px;fill:none;stroke:var(--m);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tx .sms-log{gap:2px;padding:12px 16px 8px}
+.tx .sms-b{position:relative;max-width:76%;padding:7px 13px 8px;border-radius:19px;font-size:16.5px;line-height:1.32;z-index:0}
+.tx .sms-b.me{background:var(--p);color:#fff}
+.tx .sms-b.end{margin-bottom:9px}
+.tx .sms-b.end::before,.tx .sms-b.end::after{content:"";position:absolute;bottom:0;height:17px;z-index:-1}
+.tx .sms-b.end::before{left:-6px;width:19px;background:var(--o);border-bottom-right-radius:15px}
+.tx .sms-b.end::after{left:-9px;width:9px;background:var(--b);border-bottom-right-radius:9px}
+.tx .sms-b.me.end::before{left:auto;right:-6px;background:var(--p);border-radius:0 0 0 15px}
+.tx .sms-b.me.end::after{left:auto;right:-9px;border-radius:0 0 0 9px}
+.tx .sms-b em{display:none}
+.tx-ko{align-self:flex-start;max-width:80%;margin:1px 0 6px 13px;font-size:14px;line-height:1.45;color:var(--m)}
+.tx-ko.r{align-self:flex-end;margin:1px 13px 6px 0;text-align:right}
+.tx .sms-seen{margin:-4px 4px 8px;font-size:12px;font-weight:600}
+.tx .sms-note{margin:4px 0 12px;font-size:12.5px}
+.tx .sms-note b{font-weight:600}
+.tx .sms-dots{padding:14px 14px;border-radius:19px;margin-bottom:8px}
+.tx .sms-acts{margin:0 0 8px}
+.tx .sms-acts button{min-height:36px;padding:2px 12px;border:0;color:var(--p);font-size:14px}
+.tx .sms-acts .bad{color:#d3283c}
+html[data-theme-mode="dark"] .tx .sms-acts button{color:#4b9bff}
+html[data-theme-mode="dark"] .tx .sms-acts .bad{color:#ff7a88}
+.tx .sms-in{position:relative;padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:0}
+.tx .sms-in textarea{height:40px;padding:8px 46px 8px 15px;border-radius:21px;background:transparent;font-size:16.5px;line-height:22px}
+.tx .sms-in textarea::placeholder{color:var(--m)}
+.tx .sms-in textarea:focus{border-color:var(--l);box-shadow:none}
+.tx .sms-in .go{position:absolute;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:40px;height:40px;background:transparent}
+.tx .sms-in .go::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--p)}
+.tx .sms-in .go svg{position:relative;width:18px;height:18px;stroke-width:2.7}
+.tx .sms-in .go:disabled{display:none}
+.tx-h{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:8px 6px 0}
+.tx-h .sms-ib{color:var(--p)}
+.tx h2.big{flex:none;margin:0;padding:0 18px 8px;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.tx .sms-row{position:relative;gap:12px;padding:9px 18px 10px}
+.tx .sms-row::after{content:"";position:absolute;left:82px;right:0;bottom:0;height:1px;background:var(--l)}
+.tx .sms-row b{font-size:16.5px}
+.tx .sms-row small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:14.5px;line-height:1.35}
+.tx .sms-row>svg{flex:none;width:15px;height:15px;fill:none;stroke:var(--m);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.tx .sms-av{background-color:#8f94a3}
+.tx .sms-av.s{width:50px;height:50px;font-size:20px}
+.tx .sms-add{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--l)}
+.tx .sms-add input{border-radius:21px;background:transparent}
+.tx .sms-btn{border-radius:21px;color:var(--p)}
+.tx .sms-btn.main{color:#fff}
+.tx-info{flex:1;min-height:0;overflow-y:auto;padding:6px 16px 20px;background:var(--f)}
+.tx-card{margin:14px 0;border-radius:14px;background:var(--b);overflow:hidden}
+html[data-theme-mode="dark"] .tx-info{background:#000}
+html[data-theme-mode="dark"] .tx-card{background:#1c1c1f}
+.tx-card>*{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:9px 16px;border:0;border-bottom:1px solid var(--l);background:transparent;text-align:left;font-size:16px;cursor:pointer}
+.tx-card>:last-child{border-bottom:0}
+.tx-card span{flex:1}
+.tx-card small{display:block;margin-top:1px;font-size:13px;color:var(--m)}
+.tx-card .bad{color:#d3283c}
+html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
+.tx-card input{appearance:none;flex:none;position:relative;width:50px;height:30px;margin:0;border-radius:99px;background:#b4b4bb;cursor:pointer}
+.tx-card input::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}
+.tx-card input:checked{background:#1d9a45}
+.tx-card input:checked::after{left:22px}
 .sms.note textarea,.sms.note input{width:100%;border:1px solid var(--l);border-radius:14px;background:var(--f);font-size:16px;line-height:1.65;outline:none}
 .sms.note textarea:focus,.sms.note input:focus{border-color:var(--p)}
 .sms.note textarea{flex:1;min-height:120px;padding:14px 16px;resize:none;overscroll-behavior:contain}
@@ -154,6 +221,7 @@ const ICON = {
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>',
   note: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v12l-6 6H5zM13 21v-6h6M9 8h6M9 12h3"/></svg>',
   chat: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
 };
 // 받침에 맞는 조사
@@ -161,11 +229,11 @@ const josa = (n, a, b) => { const c = n.charCodeAt(n.length - 1) - 0xac00; retur
 // 휴대폰 문자 화면
 function setupSms(ctx, el) {
   const composer = ctx.composer;
-  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false;
+  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false, en = {}, prefs = { en: true, ko: false };
   const drafts = new Map();
-  const root = el("div", "sms");
+  const root = el("div", "sms tx");
   root.hidden = true;
-  root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "문자");
+  root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Messages");
   document.body.append(root);
   const send = (msg) => ctx.sendToBackend({ chatId: chat, ...msg });
   const button = (cls, label, fn, text) => {
@@ -200,14 +268,17 @@ function setupSms(ctx, el) {
     const a = el("span", small ? "sms-av s" : "sms-av"); a.setAttribute("aria-hidden", "true");
     const src = avatars[name] || findPhoto(name);
     if (src) a.style.backgroundImage = `url("${src.replace(/["\\()\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"))}")`;
-    else a.textContent = name[0] || "?";
+    else a.textContent = label(name)[0] || "?";
     return a;
   }
+  // 화면에는 영어 이름을 보이고, 안에서는 원래 이름으로 찾는다
+  const label = (n) => en[n] || n;
+  const keyOf = (n) => { if (!n || !/^[A-Za-z]/.test(n)) return n; const first = n.split(/\s+/)[0].toLowerCase(); return Object.keys(en).find((k) => en[k].toLowerCase() === first) || n; };
   function openApp(name) {
     const id = composer.getState().chatId;
     if (!id) return;
-    if (chat !== id) { threads = {}; names = []; avatars = {}; }
-    chat = id; open = true; who = name || null; error = ""; menu = false; picked = null; sure = ""; loading = true;
+    if (chat !== id) { threads = {}; names = []; avatars = {}; en = {}; }
+    chat = id; open = true; who = keyOf(name) || null; error = ""; menu = false; picked = null; sure = ""; loading = true;
     root.hidden = false;
     needPhotos = false;
     ask();
@@ -234,15 +305,14 @@ function setupSms(ctx, el) {
   function closeApp() { open = false; root.hidden = true; root.replaceChildren(); }
   const contacts = () => [...new Set([...Object.keys(threads).sort((a, b) => stamp(b) - stamp(a)), ...names.filter((n) => !Object.keys(threads).some((t) => same(t, n)))])];
   const stamp = (n) => { const i = threads[n]?.items; return i?.length ? parseInt(i[i.length - 1].id.slice(0, 8), 36) || 0 : 0; };
-  const show = (x) => (x.seen ? "읽음" : x.text);
+  const show = (x) => (x.seen ? "Read" : x.text);
+  const svg = (name, tag = "span", cls = "") => { const s = el(tag, cls); s.innerHTML = ICON[name]; return s.firstElementChild; };
 
-  function top(title, photo, back) {
-    const h = el("div", "sms-top");
-    if (back) h.append(icon("back", "문자 목록으로", () => { who = null; menu = false; picked = null; sure = ""; error = ""; render(true); }));
-    if (photo) h.append(avatar(photo, true));
-    h.append(el("h2", "", title));
-    if (photo) h.append(icon("more", "대화 메뉴", () => { menu = !menu; sure = ""; render(); }));
-    h.append(icon("x", "문자 닫기", closeApp));
+  // 대화 화면 위쪽: 뒤로, 사진과 이름(누르면 설정), 닫기
+  function top() {
+    const h = el("div", "tx-top"), mid = button("tx-who", `${label(who)} details`, () => { menu = !menu; sure = ""; render(); });
+    const line = el("span", "", label(who)); line.append(svg("next")); mid.append(avatar(who, true), line); mid.setAttribute("aria-expanded", String(menu));
+    h.append(icon("back", menu ? "Back to conversation" : "Back to messages", () => { if (menu) { menu = false; sure = ""; render(true); return; } who = null; picked = null; sure = ""; error = ""; render(true); }), mid, icon("x", "Close messages", closeApp));
     return h;
   }
   function errorBar() {
@@ -264,56 +334,64 @@ function setupSms(ctx, el) {
   function listView() {
     const list = el("div", "sms-list");
     for (const n of contacts()) {
-      const row = button("sms-row", "", () => { who = n; error = ""; picked = null; if (!threads[n]) send({ type: "sms_add", name: n }); render(true); });
+      const row = button("sms-row", "", () => { who = n; error = ""; picked = null; menu = false; if (!threads[n]) send({ type: "sms_add", name: n }); render(true); });
       const t = threads[n]?.items, last = t?.[t.length - 1], box = el("div");
-      box.append(el("b", "", n), el("small", "", last ? (last.me ? "나: " : "") + show(last) : "문자를 보내 보세요"));
-      row.append(avatar(n), box); list.append(row);
+      box.append(el("b", "", label(n)), el("small", "", last ? show(last) : "No messages yet"));
+      row.append(avatar(n), box, svg("next")); list.append(row);
     }
     if (needPhotos && !error) {
       const tip = el("div", "sms-tip");
       tip.append(el("span", "", "프로필 사진을 모두 불러오려면 허용이 한 번 필요해요."), button("sms-btn main", "", allowPhotos, "허용하기"));
       list.prepend(tip);
     }
-    if (!contacts().length) list.append(el("p", "sms-note", loading ? "연락처를 찾는 중이에요…" : "아직 연락처가 없어요. 아래에 이름을 적어 추가해 보세요."));
+    if (!contacts().length) list.append(el("p", "sms-note", loading ? "Loading contacts…" : "No contacts yet. Add a name below."));
     const add = el("div", "sms-add"), input = el("input");
-    input.type = "text"; input.placeholder = "다른 사람 이름"; input.value = adding; input.setAttribute("aria-label", "추가할 이름");
+    input.type = "text"; input.placeholder = "New contact"; input.value = adding; input.setAttribute("aria-label", "Name of the new contact");
     input.addEventListener("input", () => { adding = input.value; });
-    const go = () => { const n = adding.trim(); if (!n) return; adding = ""; send({ type: "sms_add", name: n }); who = n; render(true); };
+    const go = () => { const n = keyOf(adding.trim()); if (!n) return; adding = ""; menu = false; send({ type: "sms_add", name: n }); who = n; render(true); };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) go(); });
-    add.append(input, button("sms-btn", "", go, "추가"));
-    return [top("문자"), ...(error ? [errorBar()] : []), list, add];
+    add.append(input, button("sms-btn", "", go, "Add"));
+    const h = el("div", "tx-h"); h.append(icon("x", "Close messages", closeApp));
+    return [h, el("h2", "big", "Messages"), ...(error ? [errorBar()] : []), list, add];
+  }
+  function toggle(text, hint, on, fn) {
+    const l = el("label"), s = el("span", "", text), i = el("input"); s.append(el("small", "", hint));
+    i.type = "checkbox"; i.checked = on; i.setAttribute("role", "switch"); i.addEventListener("change", () => fn(i.checked)); l.append(s, i); return l;
+  }
+  function infoView(t) {
+    const page = el("div", "tx-info"), a = el("div", "tx-card"), b = el("div", "tx-card"), c = el("div", "tx-card");
+    a.append(toggle("Remember in the story", t.linked ? `${label(who)} knows about these texts in the main story.` : "These texts stay out of the main story.", t.linked, (v) => { t.linked = v; send({ type: "sms_link", name: who, on: v }); render(); }));
+    b.append(toggle("Show Korean", "한국어 뜻을 말풍선 아래에 늘 보여 줘요. 꺼져 있어도 말풍선을 누르면 보여요.", prefs.ko, (v) => { prefs = { ...prefs, ko: v }; send({ type: "sms_prefs", ko: v }); render(); }),
+      toggle("Phone in English", "답장 끝에 나오는 휴대폰 화면을 영어로 써요. 다음 답장부터 바뀌어요.", prefs.en, (v) => { prefs = { ...prefs, en: v }; send({ type: "sms_prefs", en: v }); render(); }));
+    c.append(button("", "", () => { menu = false; send({ type: "sms_more", name: who }); if (threads[who]) threads[who].busy = true; render(true); }, `Let ${label(who)} text first`));
+    if (sure === "clear") c.append(button("bad", "", () => { send({ type: "sms_clear", name: who }); menu = false; sure = ""; render(); }, "Delete everything? Tap again to confirm"));
+    else if (t.items.length) c.append(button("bad", "", () => { sure = "clear"; render(); }, "Delete conversation"));
+    page.append(a, b, c); return page;
   }
   function threadView() {
     const t = threads[who] || { items: [], linked: false, busy: false };
-    const know = el("label", "sms-know"), sw = el("input");
-    sw.type = "checkbox"; sw.checked = t.linked; sw.setAttribute("role", "switch");
-    sw.addEventListener("change", () => { t.linked = sw.checked; send({ type: "sms_link", name: who, on: sw.checked }); render(); });
-    know.append(el("span", "", t.linked ? `본편에서도 ${josa(who, "이", "가")} 이 문자를 기억해요` : "본편에 알리기 (지금은 문자에서만 알아요)"), sw);
-    const parts = [top(who, who, true), know];
-    if (menu) {
-      const m = el("div", "sms-acts"); m.style.padding = "8px 14px 0";
-      if (sure === "clear") m.append(button("sms-btn bad", "", () => { send({ type: "sms_clear", name: who }); menu = false; sure = ""; render(); }, "정말 모두 지우기"), button("", "", () => { sure = ""; render(); }, "취소"));
-      else m.append(button("", "", () => { menu = false; send({ type: "sms_more", name: who }); render(); }, `${josa(who, "이", "가")} 먼저 보내게 하기`), button("", "", () => { sure = "clear"; render(); }, "이 대화 모두 지우기"));
-      parts.push(m);
-    }
+    if (menu) return [top(), ...(error ? [errorBar()] : []), infoView(t)];
+    const parts = [top()];
     const log = el("div", "sms-log"); log.setAttribute("aria-live", "polite");
-    if (!t.items.length && !t.busy) log.append(el("p", "sms-note", `${who}에게 첫 문자를 보내 보세요.`));
+    if (!t.items.length && !t.busy) log.append(el("p", "sms-note", `Say hi to ${label(who)}`));
     t.items.forEach((x, i) => {
-      if (x.seen) { log.append(el("span", "sms-seen", "읽음")); return; }
-      const b = button(`sms-b${x.me ? " me" : ""}`, "", () => { picked = picked === x.id ? null : x.id; render(); });
-      b.append(document.createTextNode(x.text)); if (x.ko) b.append(el("em", "", x.ko));
-      log.append(b);
-      if (picked === x.id) { const a = el("div", `sms-acts${x.me ? " r" : ""}`); a.append(button("", "", () => { picked = null; send({ type: "sms_del", name: who, id: x.id }); render(); }, "이 문자 지우기")); log.append(a); }
+      if (x.seen) { log.append(el("span", "sms-seen", "Read")); return; }
+      const next = t.items[i + 1], end = !next || next.seen || !!next.me !== !!x.me, on = picked === x.id;
+      const b = button(`sms-b${x.me ? " me" : ""}${end ? " end" : ""}`, "", () => { picked = on ? null : x.id; render(); });
+      b.append(document.createTextNode(x.text)); log.append(b);
+      if (x.ko && (prefs.ko || on)) log.append(el("div", `tx-ko${x.me ? " r" : ""}`, x.ko));
+      if (on) { const a = el("div", `sms-acts${x.me ? " r" : ""}`); a.append(button("bad", "", () => { picked = null; send({ type: "sms_del", name: who, id: x.id }); render(); }, "Delete")); log.append(a); }
     });
     const last = t.items[t.items.length - 1];
-    if (t.busy) { const d = el("div", "sms-dots"); d.setAttribute("aria-label", `${who} 입력 중`); d.append(el("i"), el("i"), el("i")); log.append(d); }
-    else if (last && !last.main) { const a = el("div", `sms-acts${last.me ? " r" : ""}`); a.append(button("", "", () => { error = ""; send({ type: "sms_again", name: who }); if (threads[who]) threads[who].busy = true; render(true); }, last.me ? "답장 받기" : "답장 다시 받기")); log.append(a); }
+    if (last?.me) log.append(el("span", "sms-seen", "Delivered"));
+    if (t.busy) { const d = el("div", "sms-dots"); d.setAttribute("aria-label", `${label(who)} is typing`); d.append(el("i"), el("i"), el("i")); log.append(d); }
+    else if (last && !last.main) { const a = el("div", `sms-acts${last.me ? " r" : ""}`); a.append(button("", "", () => { error = ""; send({ type: "sms_again", name: who }); if (threads[who]) threads[who].busy = true; render(true); }, last.me ? "Get a reply" : "Try another reply")); log.append(a); }
     parts.push(log);
     if (error) parts.push(errorBar());
     const bar = el("div", "sms-in"), ta = el("textarea");
-    ta.rows = 1; ta.placeholder = "문자 보내기"; ta.value = drafts.get(who) || ""; ta.setAttribute("aria-label", `${who}에게 보낼 문자`);
-    const go = icon("up", "보내기", () => submit(ta), "go"); go.disabled = t.busy || !ta.value.trim();
-    const fit = () => { ta.style.height = "44px"; ta.style.height = Math.min(ta.scrollHeight + 2, 130) + "px"; };
+    ta.rows = 1; ta.placeholder = "Text Message"; ta.value = drafts.get(who) || ""; ta.setAttribute("aria-label", `Message to ${label(who)}`);
+    const go = icon("up", "Send", () => submit(ta), "go"); go.disabled = t.busy || !ta.value.trim();
+    const fit = () => { ta.style.height = "40px"; ta.style.height = Math.min(ta.scrollHeight + 2, 130) + "px"; };
     ta.addEventListener("input", () => { drafts.set(who, ta.value); go.disabled = !!threads[who]?.busy || !ta.value.trim(); fit(); });
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); submit(ta); } });
     bar.append(ta, go); parts.push(bar);
@@ -324,7 +402,7 @@ function setupSms(ctx, el) {
     const text = ta.value.trim(), n = who;
     if (!text || threads[n]?.busy) return;
     drafts.delete(n); error = ""; picked = null;
-    threads[n] = threads[n] || { items: [], linked: false };
+    threads[n] = threads[n] || { items: [], linked: Object.values(threads).some((t) => t.linked) };
     threads[n].items = [...threads[n].items, { id: "tmp", me: true, text }]; threads[n].busy = true;
     send({ type: "sms_send", name: n, text });
     render(true);
@@ -357,7 +435,7 @@ function setupSms(ctx, el) {
     openApp,
     message(m) {
       if (m?.type === "sms" && m.chatId === chat) {
-        threads = m.threads || {}; avatars = { ...avatars, ...(m.avatars || {}) };
+        threads = m.threads || {}; avatars = { ...avatars, ...(m.avatars || {}) }; en = m.en || en; prefs = m.prefs || prefs; if (who) who = keyOf(who);
         if (m.names) {
           names = m.names; loading = false;
           if (m.need) { error = "주요 인물을 불러오고 답장을 받으려면 허용이 한 번 필요해요."; needPermission = true; }

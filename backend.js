@@ -275,13 +275,13 @@ async function loadSms(userId, chatId) {
   let raw = null;
   if (await spindle.userStorage.exists(smsFile(chatId), userId)) raw = JSON.parse(await spindle.userStorage.read(smsFile(chatId), userId));
   const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "" };
+  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "", en: obj(raw?.en), per: raw?.per && typeof raw.per.text === "string" ? raw.per : null };
   smsCache.set(key, data);
   return data;
 }
 const saveSms = (userId, chatId, data) => spindle.userStorage.setJson(smsFile(chatId), { version: 1, ...data }, { userId });
 function thread(data, name) {
-  if (!Object.hasOwn(data.threads, name)) data.threads[name] = { items: [], linked: false };
+  if (!Object.hasOwn(data.threads, name)) data.threads[name] = { items: [], linked: Object.values(data.threads).some((t) => t.linked) };
   return data.threads[name];
 }
 function push(t, item) {
@@ -291,21 +291,40 @@ function push(t, item) {
 const NAME_LINE = /^[ \t>*_]*([^\s|｜ㅣ"“*`\[\]:#][^|｜ㅣ"“\n`\[\]:]{0,19}?)[ \t*_]*[|｜ㅣ][ \t]*["“]/gm;
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
 // 본편에서 등장인물 이름과, 휴대폰 상태창으로 온 문자를 찾는다
-export function scan(messages, me) {
+export function scan(messages, me, en) {
   const count = new Map(), texts = [];
-  const add = (n, k) => { const name = okName(n); if (name && name !== me && !(me && (me.startsWith(name + " ") || name.startsWith(me + " "))) && !/^없음/.test(name)) count.set(name, (count.get(name) || 0) + k); };
+  const add = (n, k) => { const name = okName(n); if (name && name !== me && !(me && (me.startsWith(name + " ") || name.startsWith(me + " "))) && !/^(?:없음|None$|Nobody|No one)/i.test(name)) count.set(name, (count.get(name) || 0) + k); };
   for (const m of messages) {
     if (m.role !== "assistant") continue;
     const body = String(m.content || "");
     for (const x of body.replace(FENCE, "").matchAll(NAME_LINE)) add(x[1], 1);
     for (const f of body.matchAll(FENCE)) {
       if (!/^\s*```\s*PHONE/i.test(f[0])) continue;
-      for (const x of f[1].matchAll(/^\s*함께\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s/gm)) add(x[1], 1);
-      const s = /^\s*문자\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s+([^\n]+)/m.exec(f[1]);
-      if (s && !/^없음/.test(s[1])) { add(s[1], 1); texts.push({ name: okName(s[1]), ...splitKo(s[2]) }); }
+      for (const x of f[1].matchAll(/^\s*(?:함께|With)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s/gm)) add(koName(en, x[1]), 1);
+      const s = /^\s*(?:문자|Text|Message)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s+([^\n]+)/m.exec(f[1]);
+      if (s && !/^(?:없음|None\b)/i.test(s[1])) { const from = koName(en, s[1]); add(from, 1); texts.push({ name: okName(from), ...splitKo(s[2]) }); }
     }
   }
   return { names: [...count].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 14), texts };
+}
+// 카드와 가문 글에서 "클로이 하퍼 (Chloe Harper)", "장남 · 알레산드로 벨리니 (Alessandro)" 같은 줄을 찾아 영어 이름을 익힌다
+export function english(text) {
+  const out = {};
+  for (const m of String(text || "").matchAll(/^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?(?:[가-힣0-9 ]{1,12}·[ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[(（]([A-Z][A-Za-z'’-]{1,19})[^()（）\n]{0,40}[)）]/gm)) if (!out[m[1]]) out[m[1]] = m[2];
+  return out;
+}
+// "장남 · 이름" 줄에 적힌 내 가족
+export function family(text) {
+  const out = [];
+  for (const m of String(text || "").matchAll(/^[ \t]*(?:외?할아버지|외?할머니|아버지|어머니|(?:장|차|삼|사|막내)?(?:남|녀)|오빠|언니|남동생|여동생|쌍둥이)[ \t]*·[ \t]*([가-힣]{1,10})(?=[ \t(（]|$)/gm)) if (!out.includes(m[1])) out.push(m[1]);
+  return out.slice(0, 10);
+}
+// 휴대폰 화면에 영어로 뜬 이름을 원래 연락처 이름으로 바꾼다
+export function koName(en, name) {
+  const n = String(name || "").trim();
+  if (!/^[A-Za-z]/.test(n) || !en) return n;
+  const first = n.split(/\s+/)[0].toLowerCase();
+  return Object.keys(en).find((k) => en[k].toLowerCase() === first) || n;
 }
 const same = (a, b) => a === b || a.startsWith(b + " ") || b.startsWith(a + " ");
 export function cast(text) {
@@ -320,16 +339,17 @@ export function splitKo(line) {
   const bar = s.split("||");
   if (bar.length > 1) { s = bar[0]; ko = bar.slice(1).join(" "); }
   else { const m = /^([\s\S]*?)\s*[(（]([^()（）]*[가-힣][^()（）]*)[)）]\s*$/.exec(s); if (m && m[1].trim()) { s = m[1]; ko = m[2]; } }
-  const strip = (v) => v.trim().replace(/^["“”]+|["“”]+$/g, "").trim();
+  // 문자 전체를 감싼 따옴표만 벗기고, 문장 안에서 쓴 따옴표는 남긴다
+  const strip = (v) => { v = v.trim(); const inner = v.slice(1, -1); if (/^["“”][\s\S]*["“”]$/.test(v) && !/["“”]/.test(inner)) return inner.trim(); return (v.match(/["“”]/g) || []).length === 1 ? v.replace(/^["“”]|["“”]$/, "").trim() : v; };
   return { text: strip(s).slice(0, 600), ko: strip(ko).replace(/^[(（]([^()（）]*)[)）]$/, "$1").trim().slice(0, 600) };
 }
 // AI 답장을 말풍선으로 나눈다
-export function parseReply(raw, name) {
+export function parseReply(raw, name, en) {
   const out = [];
   const body = String(raw || "").replace(/<think[\s\S]*?<\/think\w*>/gi, "").replace(/```\w*/g, "");
   for (let line of body.split(/\r?\n/)) {
     line = line.trim().replace(/^(?:[-•*]|\d+[.)])\s+/, "");
-    line = line.replace(/^\*{0,2}([^:：|｜ㅣ*]{1,20})\*{0,2}\s*[:：|｜ㅣ](?!\|)\s*/, (all, n) => (n.trim() === name || /^(문자|답장)$/.test(n.trim()) ? "" : all));
+    line = line.replace(/^\*{0,2}([^:：|｜ㅣ*]{1,20})\*{0,2}\s*[:：|｜ㅣ](?!\|)\s*/, (all, n) => (n.trim() === name || /^(문자|답장|Text)$/.test(n.trim()) || n.trim() === en ? "" : all));
     if (!line || /^[-=*_\s]+$/.test(line)) continue;
     if (/^[(\[（]?\s*(읽음|읽씹|seen|left on read)\s*[)\]）]?$/i.test(line)) { out.push({ seen: true }); break; }
     // 번역만 따로 다음 줄에 쓴 경우 앞 말풍선에 붙인다
@@ -360,6 +380,20 @@ const logLine = (x, name, me) => (x.seen ? `(${josa(name, "이", "가")} 읽고 
 const block = (n, extra) => ({ id: `sms-${n}`, name: n, content: "", role: "system", enabled: true, position: "pre_history", depth: 0, marker: null, isLocked: false, color: null, injectionTrigger: [], characterTagTrigger: [], group: null, categoryMode: null, ...extra });
 // 내 이름과 카드 내용을 읽는다. "문자 답장" 권한(generation)만 있으면 된다.
 const ME = /<sms_me>([\s\S]*?)<\/sms_me>\s*/;
+const SPLIT = "<sms_persona/>";
+// 채팅에서 바꿔 켠 애드온은 본편 프롬프트에만 반영된다. 본편이 마지막으로 쓴 페르소나 글을 기억해 두었다가 문자에서도 똑같이 쓴다.
+const mainSystem = new Map();
+export function livePersona(data, sys, base) {
+  const b = String(base || "").trim(), key = b.split("\n")[0].slice(0, 60).trim(); // 애드온은 뒤에 붙으므로 첫 줄로 같은 페르소나인지 본다
+  if (!key || /^\[가문/.test(key)) return { text: b, changed: false };
+  const hit = (sys || []).find((t) => t.trimStart().startsWith(key)) || (key.length >= 12 ? (sys || []).find((t) => t.includes(`\n${key}`)) : undefined);
+  if (hit) {
+    const text = hit.slice(hit.indexOf(key)).slice(0, 12000).trim(), changed = data.per?.key !== key || data.per.text !== text;
+    data.per = { key, text };
+    return { text, changed };
+  }
+  return { text: data.per?.key === key ? data.per.text : b, changed: false };
+}
 async function readCard(userId, chatId, blocks) {
   const base = await spindle.assemble({ chatId, generationType: "quiet", blocks: [block("me", { content: "<sms_me>{{user}}</sms_me>" }), ...blocks] }, userId);
   const all = (base?.messages || []).filter((m) => m.role === "system" && typeof m.content === "string").map((m) => m.content.trim()).filter(Boolean).join("\n\n");
@@ -392,15 +426,16 @@ async function sendPhotos(userId, chatId, characterId, names, sessionId) {
   }
 }
 async function askReply(userId, chatId, name, t) {
-  const [{ me, text }, messages] = await Promise.all([
+  const [{ me, text: read }, messages] = await Promise.all([
     readCard(userId, chatId, [
-      block("char", { marker: "char_description" }), block("persona", { marker: "persona_description" }),
-      block("lore", { marker: "world_info_before" }), block("memory", { content: "{{loomSummary}}\n{{memories}}" }),
+      block("char", { marker: "char_description" }), block("lore", { marker: "world_info_before" }), block("memory", { content: "{{loomSummary}}\n{{memories}}" }),
+      block("split", { content: SPLIT }), block("persona", { marker: "persona_description" }),
     ]),
     spindle.chat.getMessages(chatId, { tail: 16 }),
   ]);
   const note = noteBlock(await chatNote(userId, chatId).catch(() => ""));
-  const setting = text.slice(0, 24000) + (note ? `\n\n${note}` : "");
+  const data = await loadSms(userId, chatId), [story, base = ""] = read.split(SPLIT), mine = livePersona(data, mainSystem.get(`${userId}:${chatId}`), base).text;
+  const setting = `${mine ? `[${me}]\n${mine}\n\n` : ""}${story.trim()}`.slice(0, 24000) + (note ? `\n\n${note}` : "");
   let cut = t.items.length;
   while (cut > 0 && t.items[cut - 1].me) cut--;
   const log = t.items.slice(Math.max(0, cut - 30), cut).map((x) => logLine(x, name, me)).join("\n");
@@ -426,7 +461,7 @@ async function askReply(userId, chatId, name, t) {
         { role: "user", content: `[최근 장면]\n${recentScene(messages, me) || "(아직 없음)"}\n\n[지금까지 ${josa(name, "과", "와")} 나눈 문자]\n${log || "(처음 보내는 문자)"}\n\n${now ? `[방금 ${josa(me, "이", "가")} 보낸 문자]\n${now}` : `[상황]\n${josa(name, "이", "가")} 먼저 문자를 보낸다. 앞의 문자를 되풀이하지 않는다.`}\n\n${name}의 문자만 쓴다.` },
       ],
     });
-    const items = parseReply(res?.content, name);
+    const items = parseReply(res?.content, name, data.en[name]);
     if (!items.length) throw new Error("답장이 비어 있어요. 다시 받기를 눌러 주세요.");
     return items;
   } finally { clearTimeout(timer); }
@@ -434,29 +469,56 @@ async function askReply(userId, chatId, name, t) {
 function smsError(e) {
   const m = e instanceof Error ? e.message : String(e);
   if (/permission/i.test(m)) return "문자를 쓰려면 권한을 한 번 허용해야 해요.";
+  if (/no connection profile/i.test(m)) return "기본 연결이 정해져 있지 않아요. ‘연결’에서 쓸 모델의 ‘수정’을 누르고 ‘기본 연결로 설정’을 켜 주세요.";
   if (/abort/i.test(m)) return "답장이 너무 오래 걸려서 멈췄어요. 다시 받기를 눌러 주세요.";
   return m.slice(0, 200);
 }
+// 문자 화면 설정: 휴대폰을 영어로 쓸지, 한국어 뜻을 늘 보일지
+const PREFS = "sms_prefs.json";
+const smsPrefs = (userId) => readNote(userId, PREFS, { en: true, ko: false }, (x) => ({ en: x?.en !== false, ko: x?.ko === true }));
 async function smsState(userId, chatId, extra = {}) {
   const data = await loadSms(userId, chatId);
   const threads = {};
   for (const [n, t] of Object.entries(data.threads)) threads[n] = { items: t.items.slice(-120), linked: t.linked === true, busy: busy.has(`${userId}:${chatId}:${n}`) };
-  spindle.sendToFrontend({ type: "sms", chatId, threads, avatars: data.avatars, ...extra }, userId);
+  spindle.sendToFrontend({ type: "sms", chatId, threads, avatars: data.avatars, en: data.en, prefs: await smsPrefs(userId), ...extra }, userId);
 }
 async function handleSms(msg, userId, sessionId) {
   const chatId = String(msg.chatId || "");
   if (!chatId) return;
   const data = await loadSms(userId, chatId);
+  if (msg.type === "sms_prefs") {
+    const p = { ...(await smsPrefs(userId)) };
+    for (const k of ["en", "ko"]) if (typeof msg[k] === "boolean") p[k] = msg[k];
+    await writeNote(userId, PREFS, p, p);
+    return smsState(userId, chatId);
+  }
   if (msg.type === "sms_open") {
     let names = [];
-    let me = data.me || "사용자", card = "", need = false;
-    try { ({ me, text: card } = await readCard(userId, chatId, [block("char", { marker: "char_description" }), block("sys", { content: "{{system}}" })])); }
+    let me = data.me || "사용자", card = "", mine = "", need = false;
+    try { ({ me, text: card } = await readCard(userId, chatId, [block("char", { marker: "char_description" }), block("sys", { content: "{{system}}" }), block("split", { content: SPLIT }), block("persona", { marker: "persona_description" })])); [card, mine = ""] = card.split(SPLIT); }
     catch (e) { need = /permission/i.test(String(e?.message)); console.warn("[내 단축어] 카드를 읽지 못함", e); }
-    const found = scan(await spindle.chat.getMessages(chatId, { tail: 60 }), me);
+    const live = livePersona(data, mainSystem.get(`${userId}:${chatId}`), mine);
+    mine = live.text;
+    const en = { ...english(mine), ...english(card) };
+    // 지금 페르소나의 가족 이름이 먼저다. 예전 이름은 겹치지 않는 것만 남긴다
+    for (const [k, v] of Object.entries(data.en)) if (!en[k] && !Object.values(en).includes(v)) en[k] = v;
+    const learned = JSON.stringify(en) !== JSON.stringify(data.en);
+    data.en = en;
+    // 영어 이름으로 따로 생긴 대화는 원래 이름의 대화로 합친다
+    let merged = false;
+    for (const n of Object.keys(data.threads)) {
+      const k = koName(en, n);
+      if (k === n || busy.has(`${userId}:${chatId}:${n}`)) continue;
+      const from = data.threads[n], to = data.threads[k];
+      data.threads[k] = to ? { ...to, items: [...to.items, ...from.items].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(-KEEP), linked: to.linked || from.linked, seenMain: [...(to.seenMain || []), ...(from.seenMain || [])].slice(-60) } : from;
+      delete data.threads[n]; merged = true;
+    }
+    const found = scan(await spindle.chat.getMessages(chatId, { tail: 60 }), me, en);
     names = found.names;
     // 아직 안 나온 주요 인물도 카드에서 찾아 넣는다
     for (const n of cast(card)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
-    let changed = data.me !== me;
+    for (const n of family(mine)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
+    let changed = data.me !== me || learned || merged || live.changed;
     data.me = me;
     for (const x of found.texts) {
       if (!x.text || !x.name) continue;
@@ -481,7 +543,7 @@ async function handleSms(msg, userId, sessionId) {
     if (changed) await saveSms(userId, chatId, data);
     return;
   }
-  const name = okName(msg.name);
+  const name = okName(koName(data.en, okName(msg.name)));
   if (!name) return;
   const key = `${userId}:${chatId}:${name}`;
   const t = thread(data, name);
@@ -534,6 +596,25 @@ export function insertNote(messages, note) {
   const out = [...messages];
   out.splice(at < 0 ? out.length : at, 0, { role: "system", content: note });
   return out;
+}
+// 상태창(```PHONE) 지시가 있으면 휴대폰 내용을 영어로 쓰게 바꾼다. 카드에 저장된 글은 그대로다.
+export function englishPhone(messages) {
+  let hit = false;
+  const out = messages.map((m) => {
+    if (hit || m.role !== "system" || typeof m.content !== "string" || m.__isChatHistory) return m;
+    const f = /```PHONE[ \t]*\n([\s\S]*?)```/.exec(m.content);
+    if (!f) return m;
+    hit = true;
+    const turn = /[ㅣ｜|]\s*(T-[^\n]*)/.exec(f[1])?.[1].trim();
+    const form = `\`\`\`PHONE\nThu, Sep 3ㅣ10:09 PMㅣplace${turn ? `ㅣ${turn}` : ""}\nr/BSU: title of the top post on the school subreddit right now\nWith: Name - what they're wearing - what they're doing right now\nText: Sender - "the text"\nPlans: day, time and place of the next plan\n\`\`\``;
+    return { ...m, content: m.content.slice(0, f.index) + form + m.content.slice(f.index + f[0].length) + "\n\n[휴대폰 상태창은 영어로]\n- PHONE 상태창 안은 모두 영어로만 쓴다. 한국어, 한국어 뜻풀이, 괄호 번역을 넣지 않는다. 지난 답장의 상태창이 한국어였어도 따라 하지 않는다.\n- 줄 이름은 r/BSU, With, Text, Plans를 그대로 쓴다. 위에서 말한 함께는 With, 문자는 Text, 일정은 Plans다. 해당하는 것이 없으면 None이라고 쓴다.\n- 날짜는 Thu, Sep 3, 시각은 10:09 PM처럼 쓴다. 인물 이름은 설정에 적힌 영어 이름으로 쓴다.\n- 레딧 제목은 실제 미국 대학생이 올린 글처럼 영어 슬랭으로 쓴다. 제목 말투 규칙의 한국어 예시는 느낌만 참고한다.\n- 본문의 지문과 대사는 평소 형식 그대로 쓴다." };
+  });
+  return out;
+}
+// 사진 표시([[인물:사진]])를 쓰는 카드에서, 사진이 맨 위에 몰리지 않게 자리를 정해 준다
+export function spreadPhotos(messages) {
+  if (!messages.some((m) => m.role === "system" && !m.__isChatHistory && typeof m.content === "string" && /사진/.test(m.content) && /\[\[[^\[\]\n]*[:：][^\[\]\n]*\]\]/.test(m.content))) return messages;
+  return [...messages, { role: "system", content: "[사진 넣는 자리]\n앞에 적힌 사진 규칙 가운데 개수와 자리는 아래를 따른다.\n- 답장 하나에 [[인물:사진이름]]은 많아야 2개다. 장면에 여러 명이 있어도 가장 눈에 띄는 한두 명만 넣는다.\n- 사진 두 개를 연달아 쓰거나 답장 맨 위에 모아 쓰지 않는다. 그 인물이 처음 말하거나 움직이는 줄 바로 앞에 하나만 넣고, 다음 사진까지 대사나 지문이 네 줄 이상 온다.\n- 같은 장소, 같은 차림이면 직전 답장에 나온 인물의 사진을 다시 넣지 않는다. 넣을 이유가 없으면 사진 없이 쓴다.\n- 지난 답장에 사진이 몰려 있었어도 따라 하지 않는다." }];
 }
 const m_hist = (m) => m.__isChatHistory === true;
 
@@ -594,6 +675,10 @@ function register() {
       catch (e) { console.warn("[내 단축어] 유저노트를 읽지 못함", e); }
     }
     if (ctx.generationType === "impersonate") return messages;
+    if (ctx.chatId) mainSystem.set(`${ctx.userId}:${ctx.chatId}`, messages.filter((m) => m.role === "system" && !m.__isChatHistory && typeof m.content === "string").map((m) => m.content));
+    try { if ((await smsPrefs(ctx.userId)).en) messages = englishPhone(messages); }
+    catch (e) { console.warn("[내 단축어] 휴대폰 언어 설정을 읽지 못함", e); }
+    messages = spreadPhotos(messages);
     const list = await load(ctx.userId);
     if (ctx.chatId) {
       try {
