@@ -186,6 +186,8 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .nt-fam{display:flex;flex-direction:column;gap:10px;color:var(--t);font-size:15.5px;line-height:1.6;user-select:text;-webkit-user-select:text}
 .nt-fam h3{margin:4px 2px 0;font-size:20px;line-height:1.35;font-weight:700}
 .nt-fam h3 small{margin-left:8px;font-size:13px;font-weight:600;color:var(--p)}
+.nt-body .nt-fam .nt-sub{margin:-7px 2px 2px;color:var(--m);font-size:14px}
+.nt-body>.sms-btn{flex:none;min-height:46px}
 .nt-fam section{padding:13px 16px 14px;border-radius:14px;background:var(--o)}
 .nt-fam h4{margin:0 0 5px;font-size:13.5px;font-weight:700;color:var(--p)}
 .nt-fam h5{margin:11px 0 1px;font-size:16px;font-weight:700}
@@ -476,7 +478,7 @@ function setupSms(ctx, el) {
 function setupNote(ctx, el) {
   const composer = ctx.composer;
   const MAX = 20000;
-  let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, canReturn = false, manage = false, filling = [], fams = null, famId = "", famNeed = false;
+  let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, canReturn = false, manage = false, filling = [], fams = null, famId = "", famNeed = false, famAll = false;
   const root = el("div", "sms note");
   root.hidden = true;
   root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "유저노트");
@@ -489,7 +491,7 @@ function setupNote(ctx, el) {
   function openNote(first) {
     const id = composer.getState().chatId;
     if (!id) return;
-    chat = id; open = true; loaded = false; tab = first || "chat"; fams = null; famId = ""; famNeed = false; text = saved = ""; error = status = ""; ask = edit = null; tries = 0;
+    chat = id; open = true; loaded = false; tab = first || "chat"; fams = null; famId = ""; famNeed = famAll = false; text = saved = ""; error = status = ""; ask = edit = null; tries = 0;
     root.hidden = false;
     fetchNote(); render(); if (tab === "fam") openFam();
   }
@@ -629,16 +631,20 @@ function setupNote(ctx, el) {
     if (famNeed) { const acts = el("div", "nt-acts"); acts.append(button("sms-btn main", "가문 불러오기", () => openFam(true))); body.append(el("p", "", "애드온에 적어 둔 가문을 여기서 바로 볼 수 있어요."), acts); return body; }
     if (!fams) { if (!error) body.append(el("p", "", "가문을 불러오는 중이에요…")); return body; }
     if (!fams.length) { body.append(el("p", "", "애드온에서 가문 글을 찾지 못했어요. 애드온 이름에 ‘가문’을 넣으면 여기에 나와요.")); return body; }
-    const now = fams.find((f) => f.id === famId), chips = el("div", "nt-chips");
-    for (const f of fams) {
-      const b = button("", f.on ? `● ${f.title}` : f.title, () => { const x = chips.scrollLeft; famId = f.id; render(); const c = root.querySelector(".nt-chips"); if (c) c.scrollLeft = x; }, f.on ? `${f.title}, 지금 켜짐` : f.title);
-      b.setAttribute("aria-pressed", String(f === now)); chips.append(b);
+    // 켜 둔 가문만 바로 보여 준다. 나머지는 맨 아래 버튼을 눌러야 나온다.
+    const on = fams.filter((f) => f.on), now = famAll ? null : fams.find((f) => f.id === famId) || on[0];
+    const go = (id, all) => { famId = id; famAll = !!all; render(); };
+    if (!now) {
+      if (on.length) body.append(button("sms-btn", "켜 둔 가문으로 돌아가기", () => go(on[0].id)));
+      else body.append(el("p", "", "이 채팅에서 켜 둔 가문이 없어요. 방금 켰다면 본편 답장을 한 번 받은 뒤 다시 열어 보세요."));
+      for (const f of fams.filter((x) => !x.on)) { const row = button("sms-row", undefined, () => go(f.id)), d = el("div"); d.append(el("b", "", f.title), el("small", "", f.sub || "")); row.append(d); body.append(row); }
+      return body;
     }
-    body.append(chips);
-    if (!now) { body.append(el("p", "", "보고 싶은 가문을 눌러 보세요.")); return body; }
+    if (!now.on && on.length) body.append(button("sms-btn", "켜 둔 가문으로 돌아가기", () => go(on[0].id)));
+    if (now.on && on.length > 1) { const chips = el("div", "nt-chips"); for (const f of on) { const b = button("", f.title, () => go(f.id)); b.setAttribute("aria-pressed", String(f === now)); chips.append(b); } body.append(chips); }
     const page = el("div", "nt-fam"), title = el("h3", "", now.title);
     if (now.on) title.append(el("small", "", "지금 켜짐"));
-    page.append(title);
+    page.append(title); if (now.sub) page.append(el("p", "nt-sub", now.sub));
     let box = null, ul = null;
     const into = () => { if (!box) { box = el("section"); page.append(box); } return box; };
     for (const raw of now.text.split("\n")) {
@@ -649,6 +655,7 @@ function setupNote(ctx, el) {
       else { ul = null; into().append(el(/^[^·]{1,14} · .{2,60}[)）]$/.test(l) ? "h5" : "p", "", l)); }
     }
     body.append(page);
+    if (fams.some((f) => !f.on)) body.append(button("sms-btn", "다른 가문 보기", () => go("", true)));
     return body;
   }
   async function allowed(reason) {
