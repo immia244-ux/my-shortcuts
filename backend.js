@@ -279,7 +279,7 @@ async function handleSms(msg, userId, sessionId) {
     let changed = false;
     for (const [n, src] of Object.entries(msg.map || {}).slice(0, 40)) {
       const k = okName(n);
-      if (k && typeof src === "string" && src.length < 2000 && data.avatars[k] !== src) { data.avatars[k] = src; changed = true; }
+      if (k && typeof src === "string" && src.length < (src.startsWith("data:image/jpeg;base64,") ? 20000 : 2000) && data.avatars[k] !== src) { data.avatars[k] = src; changed = true; }
     }
     if (changed) await saveSms(userId, chatId, data);
     return;

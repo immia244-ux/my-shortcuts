@@ -143,10 +143,24 @@ function setupSms(ctx, el) {
   const icon = (name, label, fn, cls = "") => { const b = button(`sms-ib ${cls}`.trim(), label, fn); b.innerHTML = ICON[name]; return b; };
   // 채팅에 나온 캐릭터 그림을 프로필로 쓴다
   const same = (a, b) => a === b || a.startsWith(b + " ") || b.startsWith(a + " ");
+  // 파일에 담긴 사진은 길어서 작은 프로필 크기로 줄여 쓴다
+  function thumb(img) {
+    const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
+    if (!side) return "";
+    try {
+      const c = document.createElement("canvas"); c.width = c.height = 120;
+      c.getContext("2d").drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 120, 120);
+      return c.toDataURL("image/jpeg", 0.82);
+    } catch { return ""; }
+  }
   function findPhoto(name) {
     for (const img of document.querySelectorAll('[data-component="MessageContent"] img[alt]')) {
       const alt = img.getAttribute("alt").trim();
-      if (alt && same(alt, name)) { const src = img.getAttribute("src") || ""; if (/^(https?:|\/)/.test(src)) return src; }
+      if (alt && same(alt, name)) {
+        const src = img.getAttribute("src") || "";
+        if (/^(https?:|\/)/.test(src)) return src;
+        if (/^data:image\//.test(src)) { const t = thumb(img); if (t) return t; }
+      }
     }
     return "";
   }
