@@ -1,14 +1,15 @@
 {
-  "version": "2.1.0",
-  "name": "내 단축어 + 문자",
+  "version": "2.2.1",
+  "name": "내 단축어 + 문자 + 유저노트",
   "identifier": "my_shortcuts",
   "author": "me",
-  "description": "/ 단축어 목록과 휴대폰 문자. 문자는 본편과 따로 저장됩니다.",
+  "description": "/ 단축어 목록, 휴대폰 문자, 채팅방마다 쓰는 유저노트.",
   "permissions": [
     "interceptor",
     "generation",
     "chat_mutation",
-    "regex_scripts"
+    "regex_scripts",
+    "personas"
   ],
   "entry_backend": "backend.js",
   "entry_frontend": "frontend.js",

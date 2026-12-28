@@ -55,7 +55,8 @@ html[data-theme-mode="dark"] .sms{--b:#161214;--h:#21181c;--t:#f7eff2;--m:#b7a2a
 .sms-add input{flex:1;min-width:0;min-height:44px;padding:8px 14px;border:1px solid var(--l);border-radius:12px;background:var(--b);font-size:16px}
 .sms-btn{min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--f);font-weight:600;cursor:pointer}
 .sms-btn.main{background:var(--p);color:var(--pt)}
-.sms-btn.bad{color:#d3283c}
+.sms .sms-btn.bad{color:#d3283c}
+html[data-theme-mode="dark"] .sms .sms-btn.bad{color:#ff8a98}
 .sms-know{flex:none;display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 16px;border-bottom:1px solid var(--l);font-size:14px;color:var(--m);cursor:pointer}
 .sms-know span{flex:1}
 .sms-know input{appearance:none;flex:none;position:relative;width:46px;height:28px;margin:0;border-radius:99px;background:#b9acb1;cursor:pointer}
@@ -90,6 +91,32 @@ html[data-theme-mode="dark"] .sms{--b:#161214;--h:#21181c;--t:#f7eff2;--m:#b7a2a
 .sms-in .go:disabled{opacity:.45;cursor:default}
 .sms button:focus-visible,.sms input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 @media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
+.sms.note textarea,.sms.note input{width:100%;border:1px solid var(--l);border-radius:14px;background:var(--f);font-size:16px;line-height:1.65;outline:none}
+.sms.note textarea:focus,.sms.note input:focus{border-color:var(--p)}
+.sms.note textarea{flex:1;min-height:120px;padding:14px 16px;resize:none;overscroll-behavior:contain}
+.sms.note input{min-height:46px;padding:8px 16px}
+.nt-tabs{flex:none;display:flex;gap:4px;padding:10px 16px 0}
+.nt-tabs button{min-height:44px;padding:6px 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--m);font-weight:600;cursor:pointer}
+.nt-tabs button[aria-selected=true]{color:var(--t);border-color:var(--p)}
+.nt-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto}
+.nt-body p{margin:0;font-size:14px;color:var(--m)}
+.nt-chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.nt-chips button{flex:none;max-width:220px;min-height:40px;padding:6px 15px;border:1px solid var(--l);border-radius:99px;background:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.nt-line{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--m)}
+.nt-line output{flex:1;text-align:right}
+.nt-acts{flex:none;display:flex;gap:8px}
+.nt-acts .sms-btn{min-height:50px}
+.nt-acts .main{flex:1;font-size:16.5px}
+.sms .nt-acts .main,.sms .nt-ask .main{color:var(--pt)}
+.sms-btn:disabled{opacity:.45;cursor:default}
+.nt-ask{flex:none;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--o)}
+.nt-ask p{color:var(--t)}
+.nt-ask div{display:flex;flex-wrap:wrap;gap:8px}
+.nt-ask .sms-btn:not(.main){background:var(--b)}
+.nt-body .sms-row{padding:10px 4px;border-bottom:1px solid var(--l)}
+[class*="_addonCard_"] textarea[class*="_addonContent_"]{min-height:200px;max-height:52vh;max-height:52dvh;field-sizing:content;padding:12px 14px;font-size:16px;line-height:1.65}
+[class*="_addonCard_"] input[class*="_addonLabelInput_"]{min-height:40px;font-size:16px}
+[class*="_modal_"]:has([class*="_addonCard_"]){max-width:min(860px,100%)!important}
 .msc-panel button:focus-visible,.msc-slash:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 `;
 const PIN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 2 8 2v2l1 1v6l-3 3v2h5v6l1 1 1-1v-6h5v-2l-3-3V5l1-1z"/></svg>';
@@ -123,6 +150,8 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>',
+  note: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v12l-6 6H5zM13 21v-6h6M9 8h6M9 12h3"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
 };
 // 받침에 맞는 조사
@@ -349,6 +378,182 @@ function setupSms(ctx, el) {
   };
 }
 
+// 유저노트 화면: 이 채팅의 노트와, 꺼내 쓰는 보관함
+function setupNote(ctx, el) {
+  const composer = ctx.composer;
+  const MAX = 20000;
+  let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null;
+  const root = el("div", "sms note");
+  root.hidden = true;
+  root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "유저노트");
+  document.body.append(root);
+  const send = (msg) => { waiting = `n${++req}`; error = ""; ctx.sendToBackend({ chatId: chat, req: waiting, ...msg }); };
+  const button = (cls, text, fn, label) => { const b = el("button", cls, text); b.type = "button"; if (label) b.setAttribute("aria-label", label); b.addEventListener("click", fn); return b; };
+  const icon = (name, label, fn) => { const b = button("sms-ib", undefined, fn, label); b.innerHTML = ICON[name]; return b; };
+  const dirty = () => loaded && (text !== saved || !!(edit && (edit.title !== edit.was.title || edit.text !== edit.was.text)));
+
+  function openNote() {
+    const id = composer.getState().chatId;
+    if (!id) return;
+    chat = id; open = true; loaded = false; tab = "chat"; text = saved = ""; error = status = ""; ask = edit = null; tries = 0;
+    root.hidden = false;
+    fetchNote(); render();
+  }
+  function fetchNote() {
+    clearTimeout(timer);
+    if (!open || loaded) return;
+    send({ type: "note_open" });
+    if (++tries === 5) { error = "아직 못 불러왔어요. 저장한 노트는 그대로 있으니 새로고침해 보세요."; render(); }
+    timer = setTimeout(fetchNote, 1500);
+  }
+  function shut() { clearTimeout(timer); open = false; root.hidden = true; root.replaceChildren(); }
+  function close() { if (dirty()) { ask = { kind: "leave" }; render(); } else shut(); }
+
+  function save() { status = "저장하는 중이에요…"; send({ type: "note_save", text }); text = text.slice(0, MAX); render(); }
+  function use(n, how) {
+    text = how === "add" ? `${text.trimEnd()}\n\n${n.text}` : n.text;
+    tab = "chat"; edit = null; ask = null; save();
+  }
+  function pick(n) {
+    if (!text.trim() || text === n.text) use(n); else { ask = { kind: "use", n }; tab = "chat"; edit = null; render(); }
+  }
+
+  function area(value, label, hint, onInput) {
+    const t = el("textarea"); t.value = value; t.maxLength = MAX; t.placeholder = hint; t.setAttribute("aria-label", label);
+    t.addEventListener("input", () => onInput(t.value));
+    return t;
+  }
+  const count = (n) => `${n.toLocaleString("ko-KR")}자`;
+  function askBox(message, ...buttons) {
+    const box = el("div", "nt-ask"), row = el("div");
+    row.append(...buttons); box.append(el("p", "", message), row); box.setAttribute("role", "alertdialog");
+    return box;
+  }
+  const cancel = () => button("sms-btn", "취소", () => { ask = null; render(); });
+
+  function chatView() {
+    const body = el("div", "nt-body");
+    if (!loaded) { body.append(el("p", "", error || "노트를 불러오는 중이에요…")); return body; }
+    if (list.length) {
+      const chips = el("div", "nt-chips");
+      for (const n of list) chips.append(button("", n.title, () => pick(n), `‘${n.title}’ 꺼내 쓰기`));
+      body.append(el("p", "", "보관함에서 꺼내 쓰기"), chips);
+    } else body.append(el("p", "", "이 채팅에 적용될 나만의 노트를 적어 보세요."));
+    const line = el("div", "nt-line"), num = el("span", "", count(text.length)), out = el("output", "", status);
+    const keep = button("sms-btn", "보관함에 저장", () => { ask = { kind: "keep", title: list.find((n) => n.text === saved)?.title || "" }; render(); root.querySelector(".nt-ask input")?.focus(); });
+    const go = button("sms-btn main", "저장", save);
+    const fresh = () => { num.textContent = count(text.length); go.disabled = text === saved; keep.disabled = !text.trim(); };
+    const ta = area(text, "이 채팅의 유저노트", "예) 줄리안과는 소꿉친구 사이다.\n예) 답장은 500단어 정도로 쓴다.", (v) => { text = v; status = ""; out.textContent = ""; fresh(); });
+    fresh();
+    line.append(num, out); body.append(ta, line);
+    if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
+    if (ask?.kind === "use") {
+      const n = ask.n;
+      body.append(askBox(`이미 적은 내용이 있어요. ‘${n.title}’ 노트를 어떻게 넣을까요?`, button("sms-btn main", "바꾸기", () => use(n)), button("sms-btn", "밑에 이어 붙이기", () => use(n, "add")), cancel()));
+    } else if (ask?.kind === "keep") {
+      const input = el("input"); input.type = "text"; input.maxLength = 40; input.value = ask.title; input.placeholder = "예) 알렉스 설정"; input.setAttribute("aria-label", "보관할 노트 제목");
+      const same = () => list.find((n) => n.title === ask.title.trim());
+      const ok = button("sms-btn main", same() ? "덮어쓰기" : "보관하기", () => { if (!ask.title.trim()) { input.focus(); return; } status = "보관하는 중이에요…"; send({ type: "note_keep", id: same()?.id, title: ask.title, text }); });
+      input.addEventListener("input", () => { ask.title = input.value; ok.textContent = same() ? "덮어쓰기" : "보관하기"; });
+      input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) ok.click(); });
+      const box = askBox("다른 채팅에서도 꺼내 쓸 수 있게 제목을 붙여 주세요.", ok, cancel());
+      box.insertBefore(input, box.lastChild); body.append(box);
+    } else if (ask?.kind !== "leave") { const acts = el("div", "nt-acts"); acts.append(keep, go); body.append(acts); }
+    return body;
+  }
+  function editView() {
+    const body = el("div", "nt-body"), input = el("input");
+    input.type = "text"; input.maxLength = 40; input.value = edit.title; input.placeholder = "노트 제목"; input.setAttribute("aria-label", "노트 제목");
+    input.addEventListener("input", () => { edit.title = input.value; fresh(); });
+    const line = el("div", "nt-line"), num = el("span");
+    const go = button("sms-btn main", "저장", () => { status = "저장하는 중이에요…"; send({ type: "note_keep", id: edit.id, title: edit.title, text: edit.text }); });
+    const fresh = () => { num.textContent = count(edit.text.length); go.disabled = !edit.title.trim() || !edit.text.trim() || (edit.title === edit.was.title && edit.text === edit.was.text); };
+    const ta = area(edit.text, "보관한 노트 내용", "노트 내용", (v) => { edit.text = v; fresh(); });
+    fresh(); line.append(num); body.append(input, ta, line);
+    if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
+    if (ask?.kind === "drop") body.append(askBox("보관함에서 지울까요? 이미 채팅에 넣은 노트는 그대로 있어요.", button("sms-btn bad", "지우기", () => { send({ type: "note_drop", id: edit.id }); edit = ask = null; render(); }), cancel()));
+    else if (ask?.kind !== "leave") {
+      const acts = el("div", "nt-acts");
+      if (edit.id) acts.append(button("sms-btn bad", "지우기", () => { ask = { kind: "drop" }; render(); }));
+      acts.append(go); body.append(acts);
+    }
+    return body;
+  }
+  function boxView() {
+    const body = el("div", "nt-body");
+    if (!list.length) body.append(el("p", "", "자주 쓰는 노트를 보관해 두면 어느 채팅에서든 꺼내 쓸 수 있어요."));
+    for (const n of list) {
+      const row = button("sms-row", undefined, () => startEdit(n)), box = el("div");
+      box.append(el("b", "", n.title), el("small", "", n.text.trim().split("\n")[0])); row.append(box); body.append(row);
+    }
+    if (status || error) { const p = el("p", "", error || status); p.setAttribute("role", "status"); if (error) p.style.color = "#d3283c"; body.append(p); }
+    const acts = el("div", "nt-acts"); acts.append(button("sms-btn", "애드온 가져오기", bring), button("sms-btn main", "+ 새 노트", () => startEdit({ id: "", title: "", text: "" }))); body.append(acts);
+    return body;
+  }
+  // 전역 애드온(가문 등)을 보관함으로 복사한다
+  async function bring() {
+    try {
+      let g = await ctx.permissions.getGranted();
+      if (!g.includes("personas")) {
+        await ctx.permissions.request(["personas"], { reason: "전역 애드온 라이브러리에 적어 둔 글을 유저노트 보관함으로 복사하기 위해 읽기만 해요." });
+        g = await ctx.permissions.getGranted();
+      }
+      if (!g.includes("personas")) return;
+    } catch { return; }
+    status = "가져오는 중이에요…"; send({ type: "note_import" }); render();
+  }
+  function startEdit(n) { edit = { id: n.id, title: n.title, text: n.text, was: { title: n.title, text: n.text } }; ask = null; error = ""; render(); }
+
+  function render() {
+    if (!open) return;
+    const old = root.querySelector("textarea"), pos = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd, old.scrollTop, old.getAttribute("aria-label")] : null;
+    const win = el("div", "sms-win"), top = el("div", "sms-top");
+    if (edit) top.append(icon("back", "보관함으로", () => { if (edit.title !== edit.was.title || edit.text !== edit.was.text) { ask = { kind: "leave", back: true }; render(); } else { edit = ask = null; error = ""; render(); } }));
+    top.append(el("h2", "", edit ? (edit.id ? "보관한 노트" : "새 노트") : "유저노트"), icon("x", "유저노트 닫기", close));
+    win.append(top);
+    if (!edit) {
+      const tabs = el("div", "nt-tabs"); tabs.setAttribute("role", "tablist");
+      for (const [k, label] of [["chat", "이 채팅"], ["box", list.length ? `보관함 ${list.length}` : "보관함"]]) {
+        const b = button("", label, () => { tab = k; ask = null; error = status = ""; render(); }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(tab === k)); tabs.append(b);
+      }
+      win.append(tabs);
+    }
+    const body = edit ? editView() : tab === "box" ? boxView() : chatView();
+    if (ask?.kind === "leave") {
+      const back = ask.back;
+      body.append(askBox("저장하지 않은 내용이 있어요.", button("sms-btn main", "계속 쓰기", () => { ask = null; render(); }), button("sms-btn bad", "저장 안 하고 나가기", () => { ask = null; edit = null; error = ""; if (back) render(); else shut(); })));
+    }
+    win.append(body); root.replaceChildren(win);
+    const now = root.querySelector("textarea");
+    if (pos && now && now.getAttribute("aria-label") === pos[3]) { now.focus({ preventScroll: true }); now.setSelectionRange(pos[0], pos[1]); now.scrollTop = pos[2]; }
+  }
+  const vv = window.visualViewport;
+  const fit = () => { if (!vv) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1, cut = window.innerHeight - vv.height > 120; root.style.height = cut ? `${vv.height / scale}px` : ""; root.style.bottom = cut ? "auto" : ""; root.style.top = cut ? `${vv.offsetTop / scale}px` : ""; };
+  vv?.addEventListener("resize", fit); vv?.addEventListener("scroll", fit);
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); e.stopPropagation(); });
+  root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); });
+  return {
+    openNote,
+    message(m) {
+      if (m?.type !== "note" && m?.type !== "note_error") return false;
+      if (!open || m.chatId !== chat) return true;
+      if (m.type === "note_error") { error = m.message || "저장하지 못했어요."; status = ""; render(); return true; }
+      list = Array.isArray(m.list) ? m.list : [];
+      saved = String(m.text || "");
+      if (!loaded) { loaded = true; clearTimeout(timer); text = saved; error = ""; }
+      else if (m.req === waiting) {
+        if (status === "저장하는 중이에요…") status = "저장했어요";
+        if (status === "보관하는 중이에요…") { status = "보관함에 넣었어요"; ask = null; }
+        if (status === "가져오는 중이에요…") status = m.added ? `${m.added}개를 가져왔어요` : "새로 가져올 애드온이 없어요";
+        if (edit) { const n = list.find((x) => x.title === edit.title.replace(/\s+/g, " ").trim()); if (n && n.text === edit.text) { edit = null; tab = "box"; } }
+      }
+      render(); return true;
+    },
+    chatChanged(id) { if (open && id !== chat) shut(); },
+    dispose() { clearTimeout(timer); vv?.removeEventListener("resize", fit); vv?.removeEventListener("scroll", fit); root.remove(); },
+  };
+}
+
 export function setup(ctx) {
   const composer = ctx.composer;
   ctx.dom.addStyle(CSS);
@@ -389,6 +594,12 @@ export function setup(ctx) {
     return n;
   };
   const sms = setupSms(ctx, el);
+  const note = setupNote(ctx, el);
+  // 입력창 ⋯(부가 기능) 메뉴에도 넣는다
+  const menus = [];
+  for (const [mid, label, icon, run] of [["user-note", "유저노트", ICON.note, () => note.openNote()], ["texts", "문자", ICON.chat, () => sms.openApp()]]) {
+    try { const h = ctx.ui.registerInputBarAction({ id: mid, label, iconSvg: icon }); h.onClick(run); menus.push(h); } catch { /* 없어도 / 버튼으로 열 수 있다 */ }
+  }
   // 서버 쪽이 늦게 켜지면 첫 요청이 사라진다. 목록을 받을 때까지 다시 묻는다.
   let loaded = false, tries = 0, askTimer = 0;
   function fetchList() {
@@ -469,10 +680,11 @@ export function setup(ctx) {
     if (!rows.length) list.append(el("div", "msc-empty", !loaded ? (tries > 8 ? "단축어를 아직 못 불러왔어요. 저장한 단축어는 지워지지 않았어요. 새로고침해 보세요." : "단축어를 불러오는 중이에요…") : items.length ? "맞는 단축어가 없어요." : "아직 단축어가 없어요."));
     const foot = el("div", "msc-foot");
     foot.append(
-      btn("여러 개 넣기 · 백업", "", () => { form = { text: "" }; view = "bulk"; error = ""; render(); }),
+      btn("유저노트", "", () => { close(); note.openNote(); }),
       btn("문자", "", () => { close(); sms.openApp(); }),
+      btn("백업", "", () => { form = { text: "" }; view = "bulk"; error = ""; render(); }),
       el("span", "msc-sp"),
-      btn("+ 단축어 추가", "main", () => { form = { name: browse || !token ? "" : token.q, desc: "", content: "" }; view = "form"; error = ""; render(); }),
+      btn("+ 추가", "main", () => { form = { name: browse || !token ? "" : token.q, desc: "", content: "" }; view = "form"; error = ""; render(); }),
     );
     if (error) foot.prepend(el("p", "msc-err", error));
     return [list, foot];
@@ -555,7 +767,7 @@ export function setup(ctx) {
   function sync() {
     if (view === "form" || view === "bulk") return;
     const st = composer.getState();
-    sms.chatChanged(st.chatId);
+    sms.chatChanged(st.chatId); note.chatChanged(st.chatId);
     if (!st.mounted) { if (view !== "closed") close(); return; }
     const f = field();
     const caret = f && document.activeElement === f && f.value === st.text ? f.selectionStart : st.text.length;
@@ -604,7 +816,7 @@ export function setup(ctx) {
   const offs = [
     composer.onChange(sync),
     ctx.onBackendMessage((m) => {
-      if (sms.message(m)) return;
+      if (sms.message(m) || note.message(m)) return;
       if (m?.type === "list") { loaded = true; clearTimeout(askTimer); items = Array.isArray(m.items) ? m.items : []; if (view === "list") render(); }
       else if (m?.type === "done" && m.req === pending) { pending = null; if (view === "form" || view === "bulk") back(); }
       else if (m?.type === "error" && (m.req === pending || !m.req)) { pending = null; error = m.message || "저장하지 못했어요."; if (view !== "closed") render(); }
@@ -618,6 +830,7 @@ export function setup(ctx) {
     document.removeEventListener("pointerdown", onOutside, true);
     for (const off of offs) off();
     clearTimeout(askTimer);
-    sms.dispose(); panel.remove(); slash.remove();
+    for (const h of menus) { try { h.destroy(); } catch { /* 이미 정리됨 */ } }
+    sms.dispose(); note.dispose(); panel.remove(); slash.remove();
   };
 }
