@@ -81,6 +81,10 @@ spindle.onFrontendMessage((msg, userId, sessionId) => {
     handleSms(msg, userId, sessionId).catch((e) => spindle.sendToFrontend({ type: "sms_error", chatId: msg.chatId, message: smsError(e), permission: /permission/i.test(String(e?.message)) }, userId, sessionId ? { frontendSessionId: sessionId } : undefined));
     return;
   }
+  if (String(msg.type).startsWith("note_")) {
+    queue = queue.then(() => handleNote(msg, userId, sessionId)).catch((e) => spindle.sendToFrontend({ type: "note_error", chatId: msg.chatId, message: /permission/i.test(String(e?.message)) ? "애드온을 가져오려면 허용이 필요해요." : e instanceof Error ? e.message : String(e) }, userId, sessionId ? { frontendSessionId: sessionId } : undefined));
+    return;
+  }
   queue = queue.then(async () => {
     try {
       const list = await load(userId);
@@ -98,6 +102,66 @@ spindle.onFrontendMessage((msg, userId, sessionId) => {
     }
   });
 });
+
+// ===== 유저노트: 채팅방마다 하나, 보관함은 모든 채팅에서 같이 쓴다 =====
+const NOTE_MAX = 20000;
+const NOTES = "notes.json";
+const noteCache = new Map();
+const noteFile = (chatId) => `note_${String(chatId).replace(/[^\w-]/g, "")}.json`;
+// 파일이 있는데 읽지 못하면 오류를 낸다. 빈 값으로 덮어써서 잃어버리는 일을 막는다.
+async function readNote(userId, file, fallback, pick) {
+  const key = `${userId}:${file}`;
+  if (noteCache.has(key)) return noteCache.get(key);
+  let v = fallback;
+  if (await spindle.userStorage.exists(file, userId)) v = pick(JSON.parse(await spindle.userStorage.read(file, userId)));
+  noteCache.set(key, v);
+  return v;
+}
+const chatNote = (userId, chatId) => readNote(userId, noteFile(chatId), "", (x) => (typeof x?.text === "string" ? x.text : ""));
+const savedNotes = (userId) => readNote(userId, NOTES, [], (x) => (Array.isArray(x?.items) ? x.items : []).filter((n) => n?.id && typeof n.text === "string").map((n) => ({ id: String(n.id), title: String(n.title || "제목 없음"), text: n.text })));
+async function writeNote(userId, file, value, body) {
+  await spindle.userStorage.setJson(file, { version: 1, ...body }, { userId });
+  noteCache.set(`${userId}:${file}`, value);
+}
+async function handleNote(msg, userId, sessionId) {
+  const chatId = String(msg.chatId || "");
+  if (!chatId) return;
+  const text = String(msg.text ?? "").replace(/\r/g, "").slice(0, NOTE_MAX);
+  let list = await savedNotes(userId), added;
+  if (msg.type === "note_save") await writeNote(userId, noteFile(chatId), text, { text });
+  else if (msg.type === "note_keep") {
+    const title = String(msg.title || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!title || !text.trim()) throw new Error("제목과 내용을 모두 적어 주세요.");
+    const at = list.findIndex((n) => (msg.id ? n.id === msg.id : n.title === title));
+    if (list.some((n, i) => i !== at && n.title === title)) throw new Error(`‘${title}’ 노트가 이미 있어요. 다른 제목을 적어 주세요.`);
+    if (at < 0 && list.length >= 200) throw new Error("노트는 200개까지 보관할 수 있어요.");
+    const item = { id: at < 0 ? id() : list[at].id, title, text };
+    list = at < 0 ? [...list, item] : list.map((n, i) => (i === at ? item : n));
+    await writeNote(userId, NOTES, list, { items: list });
+  } else if (msg.type === "note_drop") {
+    list = list.filter((n) => n.id !== msg.id);
+    await writeNote(userId, NOTES, list, { items: list });
+  } else if (msg.type === "note_import") {
+    // 전역 애드온을 복사해 온다. 애드온은 읽기만 하고 바꾸지 않는다.
+    const got = (await spindle.global_addons.list({ limit: 200, userId }))?.data || [];
+    const next = [...list];
+    for (const a of got) {
+      const body = String(a.content || "").replace(/\r/g, "").slice(0, NOTE_MAX), name = String(a.label || "").replace(/\s+/g, " ").trim().slice(0, 40) || "이름 없는 애드온";
+      if (!body.trim() || next.some((n) => n.text === body)) continue;
+      let title = name;
+      for (let i = 2; next.some((n) => n.title === title); i++) title = `${name.slice(0, 35)} (${i})`;
+      if (next.length < 200) next.push({ id: id(), title, text: body });
+    }
+    added = next.length - list.length;
+    if (added) { list = next; await writeNote(userId, NOTES, list, { items: list }); }
+  } else if (msg.type !== "note_open") return;
+  spindle.sendToFrontend({ type: "note", chatId, text: await chatNote(userId, chatId), list, added, req: msg.req }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
+}
+// 노트를 AI에게 전달할 글로 만든다
+export function noteBlock(text) {
+  const t = String(text || "").replace(/\{\{user\}\}|\{user\}/gi, "사용자 캐릭터").trim();
+  return t ? `[유저노트]\n사용자가 이 채팅에 적어 둔 설정과 요청이다. 이야기 내내 지킨다. 유명하거나 알려졌다고 적힌 것은 등장인물도 이미 안다. 비밀이나 속마음으로 적힌 것은 드러나기 전까지 모른다.\n\n${t}` : "";
+}
 
 // ===== 문자: 본편과 따로 저장하고, 답장이 필요할 때만 AI를 부른다 =====
 // 받침에 맞는 조사
@@ -237,7 +301,8 @@ async function askReply(userId, chatId, name, t) {
     ]),
     spindle.chat.getMessages(chatId, { tail: 16 }),
   ]);
-  const setting = text.slice(0, 24000);
+  const note = noteBlock(await chatNote(userId, chatId).catch(() => ""));
+  const setting = text.slice(0, 24000) + (note ? `\n\n${note}` : "");
   let cut = t.items.length;
   while (cut > 0 && t.items[cut - 1].me) cut--;
   const log = t.items.slice(Math.max(0, cut - 30), cut).map((x) => logLine(x, name, me)).join("\n");
@@ -253,7 +318,7 @@ async function askReply(userId, chatId, name, t) {
 - 실제 미국 대학생이 보내는 문자처럼 쓴다. 짧게 끊고 소문자, 줄임말, 오타를 섞는다. 다만 ${name}의 평소 말투와 성격에 맞는 만큼만 쓰고, 이모지도 그럴 사람만 쓴다.
 - ${josa(me, "이", "가")} 방금 보낸 말에 먼저 답한다. 질문에는 답하고 농담은 받아친다. 관심이 있으면 되묻거나 새 얘기를 꺼낸다. 늘 질문으로 끝내지는 않는다.
 - [최근 장면]의 시간, 장소, 하던 일을 이어받는다. 지금 ${me}와 같은 자리에 있으면 옆에서 몰래 보내는 문자가 된다.
-- ${josa(name, "이", "가")} 직접 보거나 들은 것만 안다. 다른 사람과 나눈 문자나 ${me}의 속마음은 모른다.
+- ${josa(name, "이", "가")} 직접 보거나 들은 것과 널리 알려진 사실만 안다. 유명한 가문이면 이미 알고 있다. 다른 사람과 나눈 문자나 ${me}의 속마음은 모른다.
 - ${me}의 말과 행동은 쓰지 않는다. 문자로 할 수 없는 큰 사건을 만들지 않는다.
 [형식]
 말풍선 하나를 한 줄에 쓴다. 보통 1~3줄, 많아도 4줄. 줄마다 이렇게 쓴다.
@@ -425,7 +490,12 @@ let dispose = null;
 function register() {
   if (dispose) dispose();
   dispose = spindle.registerInterceptor(async (messages, ctx) => {
-    if (!ctx?.userId || ctx.generationType === "impersonate") return messages;
+    if (!ctx?.userId) return messages;
+    if (ctx.chatId) {
+      try { messages = insertNote(messages, noteBlock(await chatNote(ctx.userId, ctx.chatId))); }
+      catch (e) { console.warn("[내 단축어] 유저노트를 읽지 못함", e); }
+    }
+    if (ctx.generationType === "impersonate") return messages;
     const list = await load(ctx.userId);
     if (ctx.chatId) {
       try {
