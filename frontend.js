@@ -90,7 +90,7 @@ html[data-theme-mode="dark"] .sms .sms-btn.bad{color:#ff8a98}
 .sms-in .go:hover{background:var(--p)}
 .sms-in .go:disabled{opacity:.45;cursor:default}
 .sms button:focus-visible,.sms input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
-@media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top,.tx-top,.tx-h{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
+@media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
 .sms.tx{--b:#fff;--h:rgba(249,249,251,.98);--t:#0b0b0d;--m:#6c6c73;--l:#d9d9de;--o:#e7e7ec;--p:#0a70eb;--pt:#fff;--f:#f1f1f4;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard",system-ui,sans-serif;font-size:16.5px;line-height:1.34}
 html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9;--m:#98989f;--l:#2b2b2f;--o:#28282c;--p:#0a70eb;--f:#1c1c1f}
 .tx .sms-win{position:relative}
@@ -158,6 +158,7 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .tx-card input::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}
 .tx-card input:checked{background:#1d9a45}
 .tx-card input:checked::after{left:22px}
+@media (max-width:600px){.sms.tx .tx-top,.sms.tx .tx-h{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
 .sms.note textarea,.sms.note input{width:100%;border:1px solid var(--l);border-radius:14px;background:var(--f);font-size:16px;line-height:1.65;outline:none}
 .sms.note textarea:focus,.sms.note input:focus{border-color:var(--p)}
 .sms.note textarea{flex:1;min-height:120px;padding:14px 16px;resize:none;overscroll-behavior:contain}
