@@ -143,6 +143,12 @@ async function swapChat(userId, chatId, pairs) {
   if (text !== was && text.length <= NOTE_MAX) await writeNote(userId, noteFile(chatId), text, { text });
 }
 const flat = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase();
+// "{{user}}는 … 벨리니의 막내딸이다." → "{{user}}: 막내딸". 가족 누구의 딸인지 적혀 있으면 그것도 남긴다.
+function shortMe(me, body) {
+  const who = "(?:([가-힣]{2,10})(?: ?회장| ?사장| ?대표)?의\\s*)?";
+  const m = new RegExp(who + "(외동딸|막내딸|장녀|차녀|외손녀|손녀딸|손녀|조카딸|양녀|며느리|딸)").exec(me) || new RegExp(who + "(외아들|막내아들|장남|차남|외손자|손자|조카|양자|사위|아들)").exec(me);
+  return m ? `{{user}}: ${m[1] && body.includes(`· ${m[1]}`) ? `${m[1]}의 ` : ""}${m[2]}` : "";
+}
 // 파일의 글마다 이름이 맞는 글을 찾는다. 확실하지 않으면 건드리지 않는다.
 export function fillPlan(addons, items) {
   const hits = [], miss = [], used = new Set();
@@ -164,7 +170,7 @@ export function fillPlan(addons, items) {
       // {{user}}가 누구인지 적은 문장은 지금 것을 그대로 쓴다
       const head = /^\s*(\[[^\]\n]{1,60}\])/.exec(old)?.[1] || `[가문 배경 | ${String(it.name || "").slice(0, 40)}]`;
       const me = old.replace(/^\s*\[[^\]\n]{1,60}\]\s*/, "").split(/(?<=[.!?。])\s+|\n+/).map((s) => s.trim()).filter((s) => /\{\{user\}\}|\{user\}/i.test(s)).join(" ");
-      const text = `${head} ${me || String(it.user || "").trim()}\n${body}`.slice(0, NOTE_MAX);
+      const text = (it.short ? `${head}\n${shortMe(me, body) || String(it.user || "").trim()}\n\n${body}` : `${head} ${me || String(it.user || "").trim()}\n${body}`).slice(0, NOTE_MAX);
       if (text === old) same++;
       else hits.push({ id: a.id, label: String(a.label || "").replace(/\s+/g, " ").trim().slice(0, 60), old, text });
     }
