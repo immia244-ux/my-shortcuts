@@ -126,6 +126,7 @@ async function writeNote(userId, file, value, body) {
   await spindle.userStorage.setJson(file, { version: 1, ...body }, { userId });
   noteCache.set(`${userId}:${file}`, value);
 }
+const CHAT_PERSONA = "active_persona_id";
 const UNDO = "addon_undo.json";
 const undoList = (userId) => readNote(userId, UNDO, [], (x) => (Array.isArray(x?.items) ? x.items : []).filter((u) => u?.id && typeof u.old === "string" && typeof u.now === "string"));
 async function swapNotes(userId, list, moves) {
@@ -178,29 +179,65 @@ export function fillPlan(addons, items) {
   return { hits, miss, same };
 }
 // 전역 애드온 중 가문 글만 골라 보여 준다. 지금 채팅의 페르소나 글에 들어 있으면 켜진 것으로 본다.
-export function families(addons, persona, me) {
-  const tight = (t) => String(t || "").replace(/\s+/g, ""), now = tight(persona), out = [];
+// 글이 똑같지 않아도 가족 이름이 맞으면 켜진 것으로 보고, 그것도 없으면 내 성으로 찾는다.
+// live가 있으면 스위치 상태를 그대로 따른다: true 켜짐, false 꺼짐, 없으면 연결되지 않은 애드온
+export function families(addons, persona, me, sys = [], live = null) {
+  const tight = (t) => String(t || "").replace(/\s+/g, ""), mine = tight(persona), now = mine + "\n" + (sys || []).map(tight).join("\n"), out = [];
   for (const a of addons) {
     const raw = String(a.content || "").replace(/\r/g, "").trim(), label = String(a.label || "").replace(/\s+/g, " ").trim();
-    if (!raw || !(/^\[?\s*가문|가문|family/i.test(label) || /^\[가문/.test(raw))) continue;
+    const linked = live?.has(String(a.id)) && /■\s*가족|가문/.test(raw);
+    if (!raw || !(linked || /^\[?\s*가문|가문|family/i.test(label) || /^\[가문/.test(raw))) continue;
     const head = /^\[([^\]\n]{1,80})\]\s*/.exec(raw);
     // "[가문] Bellini ｜ 벨리니 · 이탈리아 하이주얼리" → 이름 Bellini, 설명 벨리니 · 이탈리아 하이주얼리
     const parts = (t) => t.replace(/^\[\s*가문[^\]|｜:：]*\]\s*/, "").replace(/^\[?\s*가문(?: 배경)?\s*[|｜:：]\s*/, "").replace(/\]$/, "").split(/\s*[|｜]\s*/).map((x) => x.trim()).filter(Boolean);
     const [title = "가문", ...rest] = [parts(label), parts(head?.[1] || "")].find((p) => p.length) || [], sub = rest.join(" · ").slice(0, 80);
     const body = raw.slice(head ? head[0].length : 0), key = body.split("\n").map((l) => l.trim()).filter((l) => l.length > 7 && !/^■|\{/.test(l)).slice(0, 12).map(tight);
-    const on = !!key.length && key.filter((l) => now.includes(l)).length >= key.length * 0.8;
+    const part = key.length ? key.filter((l) => now.includes(l)).length / key.length : 0, sw = live?.get(String(a.id)), on = sw ? sw.on : live ? tight(live.base).length > 0 && key.length > 0 && key.filter((l) => tight(live.base).includes(l)).length >= key.length * 0.8 : part >= 0.8;
     const text = body.replace(/\{\{user\}\}|\{user\}/gi, me || "나").trim();
-    if (!out.some((f) => f.text === text)) out.push({ id: String(a.id ?? out.length), title: title.slice(0, 60), sub, text, on });
+    // 가족 줄 "어머니 · 이사도라 모레티 (Isadora)"의 이름이 몇이나 들어 있는지
+    const kin = [...new Set([...body.matchAll(/^[ \t]*[가-힣0-9 ]{1,12}·[ \t]*([가-힣]{1,10}(?:[ \t]+[가-힣]{1,10}){1,2})[ \t]*(?=[(（]|$)/gm)].map((m) => tight(m[1])))];
+    const near = kin.length > 1 ? kin.filter((n) => now.includes(n)).length / kin.length : 0;
+    // 성: 영어 이름(Moretti)과 한글 이름(모레티)
+    const sur = [...new Set([...title.split(/\s+/).filter((w) => /^[A-Za-zÀ-ÿ'’-]{4,}$/.test(w)), ...(/^[가-힣]{2,8}(?=$| ·)/.exec(sub) || []), ...kin.length ? [(/[가-힣]+$/.exec(body.match(/·[ \t]*[가-힣]{1,10}[ \t]+([가-힣]{2,10})[ \t]*[(（]/)?.[1] || "") || [""])[0]] : []].map(flat).filter((w) => w.length > 1))];
+    const maybe = !!sw && !sw.on && !sw.set && part >= 0.8, twin = out.find((f) => f.text === text);
+    if (twin) { twin.on ||= on; continue; }
+    out.push({ id: String(a.id ?? out.length), title: title.slice(0, 60), sub, text, on, near, part, sur, maybe });
   }
+  // 캐릭터에 묶어 자동으로 켜지는 애드온은 스위치에 안 보여서, 본편이 실제로 읽은 글로 확인한다
+  if (live && !out.some((f) => f.on)) for (const f of out) f.on = f.maybe;
+  if (!live && !out.some((f) => f.on)) {
+    const top = Math.max(0, ...out.map((f) => f.near)), who = flat(me), first = flat(String(persona || "").trim().slice(0, 300));
+    let pick = top >= 0.6 ? out.filter((f) => f.near === top) : [];
+    if (pick.length > 1) { const more = Math.max(...pick.map((f) => f.part)); pick = pick.filter((f) => f.part === more); }
+    for (const place of [who, first]) if (!pick.length) pick = out.filter((f) => f.sur.some((w) => place.includes(w)));
+    if (pick.length === 1 || top >= 0.6) for (const f of pick) { f.on = true; f.why = top >= 0.6 ? "kin" : "name"; }
+  }
+  for (const f of out) { delete f.near; delete f.part; delete f.maybe; delete f.sur; }
   return out.sort((x, y) => y.on - x.on || x.title.localeCompare(y.title, "ko"));
+}
+// 지금 채팅의 페르소나에 연결된 애드온과 스위치를 직접 읽는다. 채팅에서 따로 켜고 끈 것이 먼저다.
+export async function switches(userId, chatId) {
+  const chat = await spindle.chats.get(chatId, userId), meta = chat?.metadata || {};
+  let p = null;
+  if (typeof meta[CHAT_PERSONA] === "string" && meta[CHAT_PERSONA]) p = await spindle.personas.get(meta[CHAT_PERSONA], userId);
+  p = p || (await spindle.personas.getActive(userId)) || (await spindle.personas.getDefault(userId));
+  if (!p) return null;
+  const here = meta.persona_addon_states?.[p.id] || {}, arr = (v) => (Array.isArray(v) ? v.filter((a) => a?.id) : []), live = new Map();
+  const own = arr(p.metadata?.addons);
+  for (const a of [...own, ...arr(p.metadata?.attached_global_addons)]) { const set = typeof here[a.id] === "boolean"; live.set(String(a.id), { on: set ? here[a.id] : a.enabled === true, set }); }
+  live.base = String(p.description || "");
+  return { live, own, name: p.name };
 }
 async function sendFamilies(msg, userId, sessionId, chatId) {
   const addons = (await spindle.global_addons.list({ limit: 200, userId }))?.data || [], data = await loadSms(userId, chatId);
+  let sw = null, link = false;
+  try { sw = await switches(userId, chatId); } catch (e) { link = /permission/i.test(String(e?.message)); console.warn("[내 단축어] 애드온 스위치를 읽지 못함", e); }
   let me = data.me, mine = "";
   try { const card = await readCard(userId, chatId, [block("persona", { marker: "persona_description" })]); me = card.me; mine = card.text; }
   catch (e) { console.warn("[내 단축어] 페르소나를 읽지 못함", e); }
-  const live = livePersona(data, mainSystem.get(`${userId}:${chatId}`), mine);
-  spindle.sendToFrontend({ type: "note_fam", chatId, list: families(addons, live.text, me) }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
+  const sys = mainSystem.get(`${userId}:${chatId}`), live = livePersona(data, sys, mine);
+  if (live.changed) await saveSms(userId, chatId, data).catch(() => {});
+  spindle.sendToFrontend({ type: "note_fam", chatId, list: families([...addons, ...(sw?.own || [])], live.text, me, sys, sw?.live), link, who: sw?.name || "", seen: { me: live.text.length, main: (sys || []).length } }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
 }
 async function handleNote(msg, userId, sessionId) {
   const chatId = String(msg.chatId || "");
@@ -349,8 +386,61 @@ export function family(text) {
 export function koName(en, name) {
   const n = String(name || "").trim();
   if (!/^[A-Za-z]/.test(n) || !en) return n;
-  const first = n.split(/\s+/)[0].toLowerCase();
-  return Object.keys(en).find((k) => en[k].toLowerCase() === first) || n;
+  const all = n.toLowerCase(), first = all.split(/\s+/)[0], keys = Object.keys(en);
+  return keys.find((k) => en[k].toLowerCase() === all) || keys.find((k) => en[k].toLowerCase() === first) || n;
+}
+// 카드에 영어 이름이 없는 사람(카밀라)은 본편 영어 대사에 나온 이름(Camila)과 소리를 맞춰 찾는다
+const CHO = ["k", "k", "n", "t", "t", "l", "m", "p", "p", "s", "s", "", "c", "c", "c", "k", "t", "p", "h"], JONG = { 1: "k", 2: "k", 4: "n", 7: "t", 8: "l", 16: "m", 17: "p", 19: "s", 21: "n", 22: "c", 24: "k", 25: "t", 26: "p" };
+const VOW = "aeaeeeeeoaeoouoeuu-ei"; // 가운뎃소리의 대표 모음. ㅡ는 덧붙은 소리라 뺀다
+const koSound = (w) => {
+  let c = "", v = "";
+  for (const ch of w) { const x = ch.charCodeAt(0) - 0xac00; if (x < 0 || x > 11171) continue; c += CHO[Math.floor(x / 588)]; v += VOW[Math.floor(x / 28) % 21]; c += JONG[x % 28] || ""; }
+  return { c: c.replace(/(.)\1+/g, "$1"), v: v.replace(/-/g, "") };
+};
+const enSound = (w) => {
+  const s = flat(w).replace(/[^a-z]/g, "").replace(/ph/g, "f").replace(/ck/g, "k").replace(/h$/, "").replace(/c(?=[eiy])/g, "s").replace(/ch|sh|j|g(?=[ei])|z/g, "J").replace(/[cqg]/g, "k").replace(/x/g, "ks").replace(/[bfv]/g, "p").replace(/[dth]{2}|d/g, "t").replace(/r/g, "l").replace(/[wy]/g, "");
+  return { c: s.replace(/[aeiou]/g, "").replace(/J/g, "c").replace(/(.)\1+/g, "$1"), v: s.replace(/[^aeiou]+/g, " ").trim().split(" ").map((x) => x[0]).join("") };
+};
+export function soundName(name, text) {
+  const w = String(name).trim();
+  if (!/^[가-힣]{2,6}$/.test(w)) return "";
+  const a = koSound(w), count = new Map();
+  if (a.c.length < 2) return "";
+  // 문장 첫머리의 대문자는 이름이 아닐 수 있어서, 문장 가운데에 나온 것만 본다
+  for (const m of String(text).matchAll(/(?<=[a-z],? )[A-Z][a-z'’]{2,14}(?![A-Za-z])/g)) { const e = m[0].replace(/['’]s?$/, ""); count.set(e, (count.get(e) || 0) + 1); }
+  let best = "", top = 0;
+  for (const [e, n] of count) {
+    const b = enSound(e);
+    if (/[aiouy]$/.test(e) && (w.charCodeAt(w.length - 1) - 0xac00) % 28) continue; // 모음으로 끝나는 이름은 한글에도 받침이 없다
+    if (b.c !== a.c || b.v[0] !== a.v[0] || Math.abs(b.v.length - a.v.length) > (a.c.length > 2 ? 1 : 0)) continue;
+    const score = 10 - Math.abs(b.v.length - a.v.length) * 3 + Math.min(n, 5) / 10;
+    if (score > top) { top = score; best = e; }
+  }
+  return best;
+}
+// 그래도 모르는 이름은 AI에게 한 번만 묻는다. 채팅마다 이름 하나에 한 번이다.
+const asked = new Set();
+export function parseNames(raw, names) {
+  const out = {};
+  for (const line of String(raw || "").replace(/<think[\s\S]*?<\/think\w*>/gi, "").split(/\r?\n/)) {
+    const m = /^[\s\-*•\d.)]*["“]?([^=:："”|]{1,20}?)["”]?\s*[=:：|]+\s*["“]?([A-Z][A-Za-zÀ-ÿ.'’ -]{0,23}?)["”.,]*\s*$/.exec(line), n = m?.[1].trim();
+    if (n && names.includes(n) && !out[n] && /[A-Za-z]{2}/.test(m[2])) out[n] = m[2].trim();
+  }
+  return out;
+}
+async function askNames(userId, chatId, names, messages) {
+  const todo = names.filter((n) => !asked.has(`${userId}:${chatId}:${n}`)).slice(0, 12);
+  if (!todo.length) return {};
+  for (const n of todo) asked.add(`${userId}:${chatId}:${n}`);
+  const near = messages.filter((m) => m.role === "assistant").map((m) => plain(m.content)).join("\n").split("\n").filter((l) => todo.some((n) => l.includes(n))).slice(-14).join("\n").slice(-3000);
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 60000);
+  try {
+    const res = await spindle.generate.quiet({ userId, signal: controller.signal, parameters: { max_tokens: 1500 }, messages: [
+      { role: "system", content: "한글로 적힌 등장인물 이름을 영어 이름으로 바꾼다. 그 사람의 출신에 맞는 흔한 철자를 쓴다. 엄마, 코치 같은 호칭은 Mom, Coach처럼 휴대폰 연락처에 저장할 말로 옮긴다. 이름마다 한 줄씩 `한글이름 = English` 형식으로만 쓴다. 설명은 쓰지 않는다." },
+      { role: "user", content: `[이야기에서 나온 부분]\n${near || "(없음)"}\n\n[바꿀 이름]\n${todo.join("\n")}` } ] });
+    return parseNames(res?.content, todo);
+  } catch (e) { console.warn("[내 단축어] 영어 이름을 찾지 못함", e); return {}; }
+  finally { clearTimeout(timer); }
 }
 const same = (a, b) => a === b || a.startsWith(b + " ") || b.startsWith(a + " ");
 export function cast(text) {
@@ -528,6 +618,12 @@ async function handleSms(msg, userId, sessionId) {
     const en = { ...english(mine), ...english(card) };
     // 지금 페르소나의 가족 이름이 먼저다. 예전 이름은 겹치지 않는 것만 남긴다
     for (const [k, v] of Object.entries(data.en)) if (!en[k] && !Object.values(en).includes(v)) en[k] = v;
+    const messages = await spindle.chat.getMessages(chatId, { tail: 60 }), taken = (v) => Object.values(en).some((x) => x.toLowerCase() === v.toLowerCase());
+    // 영어 이름을 모르는 사람. 카드 인물과 가족은 이미 위에서 익혔다.
+    const lines = messages.filter((m) => m.role === "assistant").map((m) => plain(m.content)).join("\n");
+    const unknown = () => [...new Set([...Object.keys(data.threads), ...scan(messages, me, en).names])].filter((n) => /[가-힣]/.test(n) && !en[n] && !same(n, me) && !Object.keys(en).some((k) => same(k, n)));
+    for (const n of unknown()) { const e = soundName(n, lines); if (e && !taken(e)) en[n] = e; }
+    const rest = unknown();
     const learned = JSON.stringify(en) !== JSON.stringify(data.en);
     data.en = en;
     // 영어 이름으로 따로 생긴 대화는 원래 이름의 대화로 합친다
@@ -539,7 +635,7 @@ async function handleSms(msg, userId, sessionId) {
       data.threads[k] = to ? { ...to, items: [...to.items, ...from.items].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(-KEEP), linked: to.linked || from.linked, seenMain: [...(to.seenMain || []), ...(from.seenMain || [])].slice(-60) } : from;
       delete data.threads[n]; merged = true;
     }
-    const found = scan(await spindle.chat.getMessages(chatId, { tail: 60 }), me, en);
+    const found = scan(messages, me, en);
     names = found.names;
     // 아직 안 나온 주요 인물도 카드에서 찾아 넣는다
     for (const n of cast(card)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
@@ -556,6 +652,14 @@ async function handleSms(msg, userId, sessionId) {
     }
     if (changed) await saveSms(userId, chatId, data);
     await smsState(userId, chatId, { names, me, need });
+    // 화면은 먼저 띄우고, 남은 이름은 뒤에서 물어본 뒤 바꿔 준다
+    if (rest.length) askNames(userId, chatId, rest, messages).then(async (got) => {
+      const add = Object.entries(got).filter(([k, v]) => !data.en[k] && !Object.values(data.en).includes(v));
+      if (!add.length) return;
+      for (const [k, v] of add) data.en[k] = v;
+      await saveSms(userId, chatId, data);
+      await smsState(userId, chatId, { names: names.map((n) => koName(data.en, n)).filter((n, i, a) => a.indexOf(n) === i), me, need });
+    }).catch((e) => console.warn("[내 단축어] 영어 이름을 저장하지 못함", e));
     const people = [...new Set([...Object.keys(data.threads), ...names])];
     return sendPhotos(userId, chatId, typeof msg.characterId === "string" ? msg.characterId : "", people.filter((n) => !data.faces[n]), sessionId);
   }

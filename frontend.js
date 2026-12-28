@@ -478,6 +478,7 @@ function setupSms(ctx, el) {
 function setupNote(ctx, el) {
   const composer = ctx.composer;
   const MAX = 20000;
+  let famSeen = null, famLink = false, famWho = "";
   let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, canReturn = false, manage = false, filling = [], fams = null, famId = "", famNeed = false, famAll = false;
   const root = el("div", "sms note");
   root.hidden = true;
@@ -625,26 +626,35 @@ function setupNote(ctx, el) {
     if (ok) ctx.sendToBackend({ type: "note_family", chatId: chat });
     render();
   }
+  async function linkFam() {
+    try {
+      await ctx.permissions.request(["chats"], { reason: "이 채팅에서 어떤 가문 애드온을 켜 두었는지 읽기 위해 필요해요. 읽기만 하고 채팅은 바꾸지 않아요." });
+      if ((await ctx.permissions.getGranted()).includes("chats")) { error = ""; fams = null; openFam(); return; }
+    } catch { /* 아래에서 안내한다 */ }
+    error = "허용이 한 번 필요해요. 다시 눌러 주세요."; render();
+  }
   function famView() {
     const body = el("div", "nt-body");
     if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
     if (famNeed) { const acts = el("div", "nt-acts"); acts.append(button("sms-btn main", "가문 불러오기", () => openFam(true))); body.append(el("p", "", "애드온에 적어 둔 가문을 여기서 바로 볼 수 있어요."), acts); return body; }
     if (!fams) { if (!error) body.append(el("p", "", "가문을 불러오는 중이에요…")); return body; }
     if (!fams.length) { body.append(el("p", "", "애드온에서 가문 글을 찾지 못했어요. 애드온 이름에 ‘가문’을 넣으면 여기에 나와요.")); return body; }
+    if (famLink) { const acts = el("div", "nt-acts"); acts.append(button("sms-btn main", "켜 둔 애드온이랑 연결하기", linkFam)); body.append(el("p", "", "한 번만 허용하면, 페르소나에서 켜 둔 가문이 바로 나와요."), acts); }
     // 켜 둔 가문만 바로 보여 준다. 나머지는 맨 아래 버튼을 눌러야 나온다.
     const on = fams.filter((f) => f.on), now = famAll ? null : fams.find((f) => f.id === famId) || on[0];
     const go = (id, all) => { famId = id; famAll = !!all; render(); };
     if (!now) {
       if (on.length) body.append(button("sms-btn", "켜 둔 가문으로 돌아가기", () => go(on[0].id)));
-      else body.append(el("p", "", "이 채팅에서 켜 둔 가문이 없어요. 방금 켰다면 본편 답장을 한 번 받은 뒤 다시 열어 보세요."));
+      else body.append(el("p", "", famLink ? "아직 연결 전이라 어떤 가문이 켜져 있는지 몰라요." : `${famWho ? `‘${famWho}’ 페르소나에` : "이 채팅에"} 켜 둔 가문이 없어요. 애드온에서 가문을 켜고 이 화면을 다시 열면 바로 나와요.`));
       for (const f of fams.filter((x) => !x.on)) { const row = button("sms-row", undefined, () => go(f.id)), d = el("div"); d.append(el("b", "", f.title), el("small", "", f.sub || "")); row.append(d); body.append(row); }
       return body;
     }
     if (!now.on && on.length) body.append(button("sms-btn", "켜 둔 가문으로 돌아가기", () => go(on[0].id)));
     if (now.on && on.length > 1) { const chips = el("div", "nt-chips"); for (const f of on) { const b = button("", f.title, () => go(f.id)); b.setAttribute("aria-pressed", String(f === now)); chips.append(b); } body.append(chips); }
     const page = el("div", "nt-fam"), title = el("h3", "", now.title);
-    if (now.on) title.append(el("small", "", "지금 켜짐"));
+    if (now.on) title.append(el("small", "", now.why === "name" ? "성이 같은 가문" : "지금 켜짐"));
     page.append(title); if (now.sub) page.append(el("p", "nt-sub", now.sub));
+    if (now.on && now.why === "name") page.append(el("p", "nt-sub", "이 채팅의 AI가 읽은 글에서는 가문 내용을 찾지 못했어요. 페르소나에 이 애드온이 켜져 있는지 확인해 주세요."));
     let box = null, ul = null;
     const into = () => { if (!box) { box = el("section"); page.append(box); } return box; };
     for (const raw of now.text.split("\n")) {
@@ -727,7 +737,7 @@ function setupNote(ctx, el) {
     message(m) {
       if (m?.type === "note_fam") {
         if (!open || m.chatId !== chat) return true;
-        fams = Array.isArray(m.list) ? m.list : [];
+        fams = Array.isArray(m.list) ? m.list : []; famSeen = m.seen || null; famLink = m.link === true; famWho = m.who || "";
         if (!fams.some((f) => f.id === famId)) famId = fams.find((f) => f.on)?.id || "";
         if (tab === "fam") render();
         return true;
