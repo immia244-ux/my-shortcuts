@@ -113,7 +113,7 @@ async function loadSms(userId, chatId) {
   let raw = null;
   if (await spindle.userStorage.exists(smsFile(chatId), userId)) raw = JSON.parse(await spindle.userStorage.read(smsFile(chatId), userId));
   const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars) };
+  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "" };
   smsCache.set(key, data);
   return data;
 }
@@ -149,10 +149,9 @@ const same = (a, b) => a === b || a.startsWith(b + " ") || b.startsWith(a + " ")
 export function cast(text) {
   const out = [];
   for (const m of String(text || "").matchAll(/^[ \t]*#{1,5}[ \t]+\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?[ \t]*[(（][A-Za-z][A-Za-z .'’-]*[)）]/gm)) if (!out.includes(m[1])) out.push(m[1]);
+  // "[사진]" 목록의 "이름: 기본, 파티…" 줄에서도 찾는다
+  for (const m of String(text || "").matchAll(/^[ \t]*(?:[-*][ \t]*)?([가-힣]{1,10})[ \t]*[:：][ \t]*기본[ \t]*,/gm)) if (!out.includes(m[1])) out.push(m[1]);
   return out.slice(0, 20);
-}
-async function cardText(chatId, userId) {
-  try { return (await spindle.macros.resolve("{{description}}", { chatId, userId, commit: false })).text; } catch { return ""; }
 }
 export function splitKo(line) {
   let s = String(line).trim(), ko = "";
@@ -196,20 +195,49 @@ export function recentScene(messages, me) {
   return out.join("\n\n");
 }
 const logLine = (x, name, me) => (x.seen ? `(${josa(name, "이", "가")} 읽고 답하지 않음)` : `${x.me ? me : name}: ${x.text}${x.ko ? ` (${x.ko})` : ""}`);
-async function userName(chatId, userId) {
-  try { return okName((await spindle.macros.resolve("{{user}}", { chatId, userId, commit: false })).text) || "사용자"; } catch { return "사용자"; }
-}
 const block = (n, extra) => ({ id: `sms-${n}`, name: n, content: "", role: "system", enabled: true, position: "pre_history", depth: 0, marker: null, isLocked: false, color: null, injectionTrigger: [], characterTagTrigger: [], group: null, categoryMode: null, ...extra });
+// 내 이름과 카드 내용을 읽는다. "문자 답장" 권한(generation)만 있으면 된다.
+const ME = /<sms_me>([\s\S]*?)<\/sms_me>\s*/;
+async function readCard(userId, chatId, blocks) {
+  const base = await spindle.assemble({ chatId, generationType: "quiet", blocks: [block("me", { content: "<sms_me>{{user}}</sms_me>" }), ...blocks] }, userId);
+  const all = (base?.messages || []).filter((m) => m.role === "system" && typeof m.content === "string").map((m) => m.content.trim()).filter(Boolean).join("\n\n");
+  return { me: okName(ME.exec(all)?.[1]) || "사용자", text: all.replace(ME, "") };
+}
+// 정규식에 있는 캐릭터 사진 중 프로필로 쓸 것을 고른다. 읽기만 한다.
+export function pickPhotos(rules, names) {
+  const out = {};
+  for (const n of names) {
+    let best = null, rank = 9;
+    for (const x of rules) {
+      const m = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+)\)$/.exec(String(x.replace_string || "").trim());
+      if (!m || !same(m[1].trim(), n)) continue;
+      const kept = m[2].startsWith("data:"), k = /프로필/.test(x.name) ? 0 : /기본/.test(x.name) ? (kept ? 1 : 2) : kept ? 3 : 4;
+      if (k < rank) { rank = k; best = m[2]; }
+    }
+    if (best) out[n] = best;
+  }
+  return out;
+}
+async function sendPhotos(userId, chatId, characterId, names, sessionId) {
+  if (!names.length) return;
+  const opt = sessionId ? { frontendSessionId: sessionId } : undefined;
+  try {
+    const rules = await spindle.regex_scripts.getActive({ target: "display", chatId, characterId: characterId || undefined, userId });
+    const map = pickPhotos(rules, names);
+    if (Object.keys(map).length) spindle.sendToFrontend({ type: "sms_photos", chatId, map }, userId, opt);
+  } catch (e) {
+    if (/permission/i.test(String(e?.message))) spindle.sendToFrontend({ type: "sms_photos", chatId, need: true }, userId, opt);
+  }
+}
 async function askReply(userId, chatId, name, t) {
-  const me = await userName(chatId, userId);
-  const [base, messages] = await Promise.all([
-    spindle.assemble({ chatId, generationType: "quiet", blocks: [
+  const [{ me, text }, messages] = await Promise.all([
+    readCard(userId, chatId, [
       block("char", { marker: "char_description" }), block("persona", { marker: "persona_description" }),
       block("lore", { marker: "world_info_before" }), block("memory", { content: "{{loomSummary}}\n{{memories}}" }),
-    ] }, userId),
+    ]),
     spindle.chat.getMessages(chatId, { tail: 16 }),
   ]);
-  const setting = (base?.messages || []).filter((m) => m.role === "system" && typeof m.content === "string").map((m) => m.content.trim()).filter(Boolean).join("\n\n").slice(0, 24000);
+  const setting = text.slice(0, 24000);
   let cut = t.items.length;
   while (cut > 0 && t.items[cut - 1].me) cut--;
   const log = t.items.slice(Math.max(0, cut - 30), cut).map((x) => logLine(x, name, me)).join("\n");
@@ -258,12 +286,15 @@ async function handleSms(msg, userId, sessionId) {
   const data = await loadSms(userId, chatId);
   if (msg.type === "sms_open") {
     let names = [];
-    const me = await userName(chatId, userId);
+    let me = data.me || "사용자", card = "", need = false;
+    try { ({ me, text: card } = await readCard(userId, chatId, [block("char", { marker: "char_description" }), block("sys", { content: "{{system}}" })])); }
+    catch (e) { need = /permission/i.test(String(e?.message)); console.warn("[내 단축어] 카드를 읽지 못함", e); }
     const found = scan(await spindle.chat.getMessages(chatId, { tail: 60 }), me);
     names = found.names;
-    // 아직 안 나온 주요 인물도 카드 설명의 "## 이름 (영어 이름)" 제목에서 찾아 넣는다
-    for (const n of cast(await cardText(chatId, userId))) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
-    let changed = false;
+    // 아직 안 나온 주요 인물도 카드에서 찾아 넣는다
+    for (const n of cast(card)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
+    let changed = data.me !== me;
+    data.me = me;
     for (const x of found.texts) {
       if (!x.text || !x.name) continue;
       const t = thread(data, x.name);
@@ -273,13 +304,16 @@ async function handleSms(msg, userId, sessionId) {
       changed = true;
     }
     if (changed) await saveSms(userId, chatId, data);
-    return smsState(userId, chatId, { names, me });
+    await smsState(userId, chatId, { names, me, need });
+    const people = [...new Set([...Object.keys(data.threads), ...names])];
+    return sendPhotos(userId, chatId, typeof msg.characterId === "string" ? msg.characterId : "", people.filter((n) => !data.faces[n]), sessionId);
   }
   if (msg.type === "sms_avatars") {
     let changed = false;
     for (const [n, src] of Object.entries(msg.map || {}).slice(0, 40)) {
       const k = okName(n);
       if (k && typeof src === "string" && src.length < (src.startsWith("data:image/jpeg;base64,") ? 20000 : 2000) && data.avatars[k] !== src) { data.avatars[k] = src; changed = true; }
+      if (k && msg.face === true && data.avatars[k] === src && !data.faces[k]) { data.faces[k] = true; changed = true; }
     }
     if (changed) await saveSms(userId, chatId, data);
     return;
@@ -396,7 +430,7 @@ function register() {
     if (ctx.chatId) {
       try {
         const data = await loadSms(ctx.userId, ctx.chatId);
-        if (Object.values(data.threads).some((t) => t.linked)) messages = insertNote(messages, smsNote(data, await userName(ctx.chatId, ctx.userId)));
+        if (Object.values(data.threads).some((t) => t.linked)) messages = insertNote(messages, smsNote(data, data.me || "사용자"));
       } catch { /* 문자 기록을 못 읽어도 본편은 그대로 진행한다 */ }
     }
     return expand(messages, list, async (text) => {

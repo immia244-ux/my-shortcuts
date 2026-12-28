@@ -80,6 +80,7 @@ html[data-theme-mode="dark"] .sms{--b:#161214;--h:#21181c;--t:#f7eff2;--m:#b7a2a
 @keyframes smsd{0%,60%,100%{opacity:.35}30%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.sms-dots i{animation:none}}
 .sms-err{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:#fde8eb;color:#8c1428;font-size:14px}
+.sms-tip{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;line-height:1.45;color:var(--m)}.sms-tip span{flex:1}
 .sms-err span{flex:1;min-width:180px}
 .sms-in{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--l)}
 .sms-in textarea{flex:1;min-width:0;height:44px;max-height:130px;padding:10px 16px;border:1px solid var(--l);border-radius:22px;background:var(--f);font-size:16px;line-height:22px;resize:none;outline:none}
@@ -129,7 +130,7 @@ const josa = (n, a, b) => { const c = n.charCodeAt(n.length - 1) - 0xac00; retur
 // 휴대폰 문자 화면
 function setupSms(ctx, el) {
   const composer = ctx.composer;
-  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, menu = false, sure = "", picked = null, adding = "", loading = false;
+  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false;
   const drafts = new Map();
   const root = el("div", "sms");
   root.hidden = true;
@@ -148,8 +149,8 @@ function setupSms(ctx, el) {
     const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
     if (!side) return "";
     try {
-      const c = document.createElement("canvas"); c.width = c.height = 120;
-      c.getContext("2d").drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 120, 120);
+      const c = document.createElement("canvas"); c.width = c.height = 160;
+      c.getContext("2d").drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 160, 160);
       return c.toDataURL("image/jpeg", 0.82);
     } catch { return ""; }
   }
@@ -177,8 +178,27 @@ function setupSms(ctx, el) {
     if (chat !== id) { threads = {}; names = []; avatars = {}; }
     chat = id; open = true; who = name || null; error = ""; menu = false; picked = null; sure = ""; loading = true;
     root.hidden = false;
-    send({ type: "sms_open" });
+    needPhotos = false;
+    ask();
     render(true);
+  }
+  function ask() {
+    let characterId = "";
+    try { const c = ctx.getActiveChat(); if (c.chatId === chat) characterId = c.characterId || ""; } catch { /* 없어도 된다 */ }
+    send({ type: "sms_open", characterId });
+  }
+  // 정규식의 캐릭터 사진을 작은 프로필로 줄여 저장한다
+  function takePhotos(map, id) {
+    for (const [n, src] of Object.entries(map)) {
+      const img = new Image();
+      img.onload = () => {
+        const t = thumb(img);
+        if (!t) return;
+        ctx.sendToBackend({ chatId: id, type: "sms_avatars", face: true, map: { [n]: t } });
+        if (chat === id) { avatars[n] = t; if (open) render(); }
+      };
+      img.src = src.startsWith("data:") ? src : `/api/v1/images/remote?url=${encodeURIComponent(src)}`;
+    }
   }
   function closeApp() { open = false; root.hidden = true; root.replaceChildren(); }
   const contacts = () => [...new Set([...Object.keys(threads).sort((a, b) => stamp(b) - stamp(a)), ...names.filter((n) => !Object.keys(threads).some((t) => same(t, n)))])];
@@ -202,7 +222,12 @@ function setupSms(ctx, el) {
   }
   async function allow() {
     try { await ctx.permissions.request(["generation", "chat_mutation"], { reason: "문자 답장을 AI에게 받아 오고, 지금 이야기를 참고하기 위해 필요해요." }); } catch { /* 거절하면 안내를 그대로 둔다 */ }
-    try { const g = await ctx.permissions.getGranted(); if (g.includes("generation") && g.includes("chat_mutation")) { error = ""; needPermission = false; loading = true; send({ type: "sms_open" }); } } catch { /* 다음에 다시 */ }
+    try { const g = await ctx.permissions.getGranted(); if (g.includes("generation") && g.includes("chat_mutation")) { error = ""; needPermission = false; loading = true; ask(); } } catch { /* 다음에 다시 */ }
+    render();
+  }
+  async function allowPhotos() {
+    try { await ctx.permissions.request(["regex_scripts"], { reason: "정규식에 넣어 둔 캐릭터 사진을 문자 프로필로 보여 주기 위해 읽기만 해요." }); } catch { /* 거절하면 글자 프로필을 쓴다 */ }
+    try { if ((await ctx.permissions.getGranted()).includes("regex_scripts")) { needPhotos = false; ask(); } } catch { /* 다음에 다시 */ }
     render();
   }
   function listView() {
@@ -212,6 +237,11 @@ function setupSms(ctx, el) {
       const t = threads[n]?.items, last = t?.[t.length - 1], box = el("div");
       box.append(el("b", "", n), el("small", "", last ? (last.me ? "나: " : "") + show(last) : "문자를 보내 보세요"));
       row.append(avatar(n), box); list.append(row);
+    }
+    if (needPhotos && !error) {
+      const tip = el("div", "sms-tip");
+      tip.append(el("span", "", "프로필 사진을 모두 불러오려면 허용이 한 번 필요해요."), button("sms-btn main", "", allowPhotos, "허용하기"));
+      list.prepend(tip);
     }
     if (!contacts().length) list.append(el("p", "sms-note", loading ? "연락처를 찾는 중이에요…" : "아직 연락처가 없어요. 아래에 이름을 적어 추가해 보세요."));
     const add = el("div", "sms-add"), input = el("input");
@@ -299,11 +329,17 @@ function setupSms(ctx, el) {
         threads = m.threads || {}; avatars = { ...avatars, ...(m.avatars || {}) };
         if (m.names) {
           names = m.names; loading = false;
+          if (m.need) { error = "주요 인물을 불러오고 답장을 받으려면 허용이 한 번 필요해요."; needPermission = true; }
           const map = {};
           for (const n of contacts()) if (!avatars[n]) { const src = findPhoto(n); if (src) avatars[n] = map[n] = src; }
           if (Object.keys(map).length) send({ type: "sms_avatars", map });
         }
         render(); return true;
+      }
+      if (m?.type === "sms_photos") {
+        if (m.chatId === chat && m.need) { needPhotos = true; render(); }
+        if (m.map) takePhotos(m.map, m.chatId);
+        return true;
       }
       if (m?.type === "sms_error" && m.chatId === chat) { error = m.message || "답장을 받지 못했어요."; needPermission = m.permission === true; loading = false; render(); return true; }
       return false;

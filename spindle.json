@@ -1,5 +1,5 @@
 {
-  "version": "2.0.3",
+  "version": "2.1.0",
   "name": "내 단축어 + 문자",
   "identifier": "my_shortcuts",
   "author": "me",
@@ -7,7 +7,8 @@
   "permissions": [
     "interceptor",
     "generation",
-    "chat_mutation"
+    "chat_mutation",
+    "regex_scripts"
   ],
   "entry_backend": "backend.js",
   "entry_frontend": "frontend.js",
