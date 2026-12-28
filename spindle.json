@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "name": "내 단축어",
+  "identifier": "my_shortcuts",
+  "author": "me",
+  "description": "입력창에 / 를 치면 저장해 둔 단축어 목록이 뜹니다. 목록에서 바로 추가, 수정, 고정할 수 있습니다.",
+  "permissions": [
+    "interceptor"
+  ],
+  "entry_backend": "backend.js",
+  "entry_frontend": "frontend.js",
+  "minimum_lumiverse_version": "1.3.0",
+  "frontend_assets_dir": "assets"
+}
