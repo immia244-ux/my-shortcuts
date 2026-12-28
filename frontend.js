@@ -339,6 +339,16 @@ export function setup(ctx) {
     return n;
   };
   const sms = setupSms(ctx, el);
+  // 서버 쪽이 늦게 켜지면 첫 요청이 사라진다. 목록을 받을 때까지 다시 묻는다.
+  let loaded = false, tries = 0, askTimer = 0;
+  function fetchList() {
+    clearTimeout(askTimer);
+    if (loaded) return;
+    try { ctx.sendToBackend({ type: "get" }); } catch { /* 연결되면 다시 묻는다 */ }
+    tries++;
+    if (tries === 9 && view === "list") render();
+    askTimer = setTimeout(fetchList, tries < 10 ? 1500 : 10000);
+  }
   const btn = (text, cls, onClick) => {
     const b = el("button", `msc-btn ${cls || ""}`.trim(), text);
     b.type = "button";
@@ -406,7 +416,7 @@ export function setup(ctx) {
       }
       list.append(menu);
     });
-    if (!rows.length) list.append(el("div", "msc-empty", items.length ? "맞는 단축어가 없어요." : "아직 단축어가 없어요."));
+    if (!rows.length) list.append(el("div", "msc-empty", !loaded ? (tries > 8 ? "단축어를 아직 못 불러왔어요. 저장한 단축어는 지워지지 않았어요. 새로고침해 보세요." : "단축어를 불러오는 중이에요…") : items.length ? "맞는 단축어가 없어요." : "아직 단축어가 없어요."));
     const foot = el("div", "msc-foot");
     foot.append(
       btn("여러 개 넣기 · 백업", "", () => { form = { text: "" }; view = "bulk"; error = ""; render(); }),
@@ -545,18 +555,19 @@ export function setup(ctx) {
     composer.onChange(sync),
     ctx.onBackendMessage((m) => {
       if (sms.message(m)) return;
-      if (m?.type === "list") { items = Array.isArray(m.items) ? m.items : []; if (view === "list") render(); }
+      if (m?.type === "list") { loaded = true; clearTimeout(askTimer); items = Array.isArray(m.items) ? m.items : []; if (view === "list") render(); }
       else if (m?.type === "done" && m.req === pending) { pending = null; if (view === "form" || view === "bulk") back(); }
       else if (m?.type === "error" && (m.req === pending || !m.req)) { pending = null; error = m.message || "저장하지 못했어요."; if (view !== "closed") render(); }
     }),
   ];
-  ctx.sendToBackend({ type: "get" });
+  fetchList();
   checkPermission();
 
   return () => {
     window.removeEventListener("keydown", onKey, true);
     document.removeEventListener("pointerdown", onOutside, true);
     for (const off of offs) off();
+    clearTimeout(askTimer);
     sms.dispose(); panel.remove(); slash.remove();
   };
 }

@@ -145,6 +145,15 @@ export function scan(messages, me) {
   }
   return { names: [...count].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 14), texts };
 }
+const same = (a, b) => a === b || a.startsWith(b + " ") || b.startsWith(a + " ");
+export function cast(text) {
+  const out = [];
+  for (const m of String(text || "").matchAll(/^[ \t]*#{1,5}[ \t]+\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?[ \t]*[(（][A-Za-z][A-Za-z .'’-]*[)）]/gm)) if (!out.includes(m[1])) out.push(m[1]);
+  return out.slice(0, 20);
+}
+async function cardText(chatId, userId) {
+  try { return (await spindle.macros.resolve("{{description}}", { chatId, userId, commit: false })).text; } catch { return ""; }
+}
 export function splitKo(line) {
   let s = String(line).trim(), ko = "";
   const bar = s.split("||");
@@ -252,6 +261,8 @@ async function handleSms(msg, userId, sessionId) {
     const me = await userName(chatId, userId);
     const found = scan(await spindle.chat.getMessages(chatId, { tail: 60 }), me);
     names = found.names;
+    // 아직 안 나온 주요 인물도 카드 설명의 "## 이름 (영어 이름)" 제목에서 찾아 넣는다
+    for (const n of cast(await cardText(chatId, userId))) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
     let changed = false;
     for (const x of found.texts) {
       if (!x.text || !x.name) continue;
