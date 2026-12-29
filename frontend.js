@@ -245,7 +245,7 @@ const josa = (n, a, b) => { const c = n.charCodeAt(n.length - 1) - 0xac00; retur
 // 휴대폰 문자 화면
 function setupSms(ctx, el) {
   const composer = ctx.composer;
-  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false, en = {}, prefs = { en: true, ko: false };
+  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false, en = {}, call = {}, prefs = { en: true, ko: false };
   const drafts = new Map();
   const root = el("div", "sms tx");
   root.hidden = true;
@@ -288,12 +288,12 @@ function setupSms(ctx, el) {
     return a;
   }
   // 화면에는 영어 이름을 보이고, 안에서는 원래 이름으로 찾는다
-  const label = (n) => en[n] || n;
-  const keyOf = (n) => { if (!n || !/^[A-Za-z]/.test(n)) return n; const first = n.split(/\s+/)[0].toLowerCase(); return Object.keys(en).find((k) => en[k].toLowerCase() === first) || n; };
+  const label = (n) => (call[n] ? `${call[n]} (${en[n] || n})` : en[n] || n);
+  const keyOf = (n) => { const kin = n && Object.keys(call).find((k) => call[k].toLowerCase() === n.trim().toLowerCase()); if (kin) return kin; if (!n || !/^[A-Za-z]/.test(n)) return n; const first = n.split(/\s+/)[0].toLowerCase(); return Object.keys(en).find((k) => en[k].toLowerCase() === first) || n; };
   function openApp(name) {
     const id = composer.getState().chatId;
     if (!id) return;
-    if (chat !== id) { threads = {}; names = []; avatars = {}; en = {}; }
+    if (chat !== id) { threads = {}; names = []; avatars = {}; en = {}; call = {}; }
     chat = id; open = true; who = keyOf(name) || null; error = ""; menu = false; picked = null; sure = ""; loading = true;
     root.hidden = false;
     needPhotos = false;
@@ -451,7 +451,7 @@ function setupSms(ctx, el) {
     openApp,
     message(m) {
       if (m?.type === "sms" && m.chatId === chat) {
-        threads = m.threads || {}; avatars = { ...avatars, ...(m.avatars || {}) }; en = m.en || en; prefs = m.prefs || prefs; if (who) who = keyOf(who);
+        threads = m.threads || {}; avatars = { ...avatars, ...(m.avatars || {}) }; en = m.en || en; call = m.call || call; prefs = m.prefs || prefs; if (who) who = keyOf(who);
         if (m.names) {
           names = m.names; loading = false;
           if (m.need) { error = "주요 인물을 불러오고 답장을 받으려면 허용이 한 번 필요해요."; needPermission = true; }

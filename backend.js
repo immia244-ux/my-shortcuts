@@ -399,7 +399,7 @@ async function loadSms(userId, chatId) {
   let raw = null;
   if (await spindle.userStorage.exists(smsFile(chatId), userId)) raw = JSON.parse(await spindle.userStorage.read(smsFile(chatId), userId));
   const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "", en: obj(raw?.en), per: raw?.per && typeof raw.per.text === "string" ? raw.per : null };
+  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "", en: obj(raw?.en), call: obj(raw?.call), per: raw?.per && typeof raw.per.text === "string" ? raw.per : null };
   smsCache.set(key, data);
   return data;
 }
@@ -415,7 +415,7 @@ function push(t, item) {
 const NAME_LINE = /^[ \t>*_]*([^\s|｜ㅣ"“*`\[\]:#][^|｜ㅣ"“\n`\[\]:]{0,19}?)[ \t*_]*[|｜ㅣ][ \t]*["“]/gm;
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
 // 본편에서 등장인물 이름과, 휴대폰 상태창으로 온 문자를 찾는다
-export function scan(messages, me, en) {
+export function scan(messages, me, en, call) {
   const count = new Map(), texts = [];
   const add = (n, k) => { const name = okName(n); if (name && name !== me && !(me && (me.startsWith(name + " ") || name.startsWith(me + " "))) && !/^(?:없음|None$|Nobody|No one)/i.test(name)) count.set(name, (count.get(name) || 0) + k); };
   for (const m of messages) {
@@ -424,9 +424,9 @@ export function scan(messages, me, en) {
     for (const x of body.replace(FENCE, "").matchAll(NAME_LINE)) add(x[1], 1);
     for (const f of body.matchAll(FENCE)) {
       if (!/^\s*```\s*PHONE/i.test(f[0])) continue;
-      for (const x of f[1].matchAll(/^\s*(?:함께|With)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s/gm)) add(koName(en, x[1]), 1);
+      for (const x of f[1].matchAll(/^\s*(?:함께|With)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s/gm)) add(koName(en, x[1], call), 1);
       const s = /^\s*(?:문자|Text|Message)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s+([^\n]+)/m.exec(f[1]);
-      if (s && !/^(?:없음|None\b)/i.test(s[1])) { const from = koName(en, s[1]); add(from, 1); texts.push({ name: okName(from), ...splitKo(s[2]) }); }
+      if (s && !/^(?:없음|None\b)/i.test(s[1])) { const from = koName(en, s[1], call); add(from, 1); texts.push({ name: okName(from), ...splitKo(s[2]) }); }
     }
   }
   return { names: [...count].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 14), texts };
@@ -443,9 +443,20 @@ export function family(text) {
   for (const m of String(text || "").matchAll(/^[ \t]*(?:외?할아버지|외?할머니|아버지|어머니|(?:장|차|삼|사|막내)?(?:남|녀)|오빠|언니|남동생|여동생|쌍둥이)[ \t]*·[ \t]*([가-힣]{1,10})(?=[ \t(（]|$)/gm)) if (!out.includes(m[1])) out.push(m[1]);
   return out.slice(0, 10);
 }
+// Mom, 엄마처럼 부르는 말도 가문에 적힌 그 사람으로 본다
+const ROLES = { Mom: /^(?:my )?(?:mom|mommy|momma|mama|mamma|mum|mummy|mother|엄마|어머니|어머님)$/i, Dad: /^(?:my )?(?:dad|daddy|papa|pop|father|아빠|아버지|아버님)$/i, Grandma: /^(?:my )?(?:grandma|granny|nana|nonna|grandmother|외?할머니)$/i, Grandpa: /^(?:my )?(?:grandpa|gramps|nonno|grandfather|외?할아버지)$/i };
+const roleOf = (v) => { const n = String(v || "").replace(/[^\p{L}\s]/gu, "").trim(); return Object.keys(ROLES).find((k) => ROLES[k].test(n)) || ""; };
+export function calls(text, others = []) {
+  const found = {}, out = {};
+  for (const m of String(text || "").matchAll(/^[ \t]*(외?할아버지|외?할머니|아버지|어머니)[ \t]*·[ \t]*([가-힣]{1,10})(?=[ \t(（]|$)/gm)) { const k = roleOf(m[1]); (found[k] ||= new Set()).add(m[2]); }
+  // 할머니가 둘이거나 학교에 같은 이름이 있으면 누구인지 헷갈리므로 묶지 않는다
+  for (const [k, v] of Object.entries(found)) { const [n] = v; if (v.size === 1 && !others.includes(n)) out[n] = k; }
+  return out;
+}
 // 휴대폰 화면에 영어로 뜬 이름을 원래 연락처 이름으로 바꾼다
-export function koName(en, name) {
-  const n = String(name || "").trim();
+export function koName(en, name, call) {
+  const n = String(name || "").trim(), role = call && roleOf(n), kin = role && Object.keys(call).find((k) => call[k] === role);
+  if (kin) return kin;
   if (!/^[A-Za-z]/.test(n) || !en) return n;
   const all = n.toLowerCase(), first = all.split(/\s+/)[0], keys = Object.keys(en);
   return keys.find((k) => en[k].toLowerCase() === all) || keys.find((k) => en[k].toLowerCase() === first) || n;
@@ -676,7 +687,7 @@ async function smsState(userId, chatId, extra = {}) {
   const data = await loadSms(userId, chatId);
   const threads = {};
   for (const [n, t] of Object.entries(data.threads)) threads[n] = { items: t.items.slice(-120), linked: t.linked === true, busy: busy.has(`${userId}:${chatId}:${n}`) };
-  spindle.sendToFrontend({ type: "sms", chatId, threads, avatars: data.avatars, en: data.en, prefs: await smsPrefs(userId), ...extra }, userId);
+  spindle.sendToFrontend({ type: "sms", chatId, threads, avatars: data.avatars, en: data.en, call: data.call, prefs: await smsPrefs(userId), ...extra }, userId);
 }
 async function handleSms(msg, userId, sessionId) {
   const chatId = String(msg.chatId || "");
@@ -695,27 +706,28 @@ async function handleSms(msg, userId, sessionId) {
     catch (e) { need = /permission/i.test(String(e?.message)); console.warn("[내 단축어] 카드를 읽지 못함", e); }
     const live = await personaNow(userId, chatId, data, mine, me);
     mine = live.text;
-    const en = { ...english(mine), ...english(card) };
+    const en = { ...english(mine), ...english(card) }, call = mine ? calls(mine, cast(card)) : data.call;
     // 지금 페르소나의 가족 이름이 먼저다. 예전 이름은 겹치지 않는 것만 남긴다
     for (const [k, v] of Object.entries(data.en)) if (!en[k] && !Object.values(en).includes(v)) en[k] = v;
     const messages = await spindle.chat.getMessages(chatId, { tail: 60 }), taken = (v) => Object.values(en).some((x) => x.toLowerCase() === v.toLowerCase());
     // 영어 이름을 모르는 사람. 카드 인물과 가족은 이미 위에서 익혔다.
     const lines = messages.filter((m) => m.role === "assistant").map((m) => plain(m.content)).join("\n");
-    const unknown = () => [...new Set([...Object.keys(data.threads), ...scan(messages, me, en).names])].filter((n) => /[가-힣]/.test(n) && !en[n] && !same(n, me) && !Object.keys(en).some((k) => same(k, n)));
+    const unknown = () => [...new Set([...Object.keys(data.threads), ...scan(messages, me, en, call).names])].filter((n) => koName(en, n, call) === n && /[가-힣]/.test(n) && !en[n] && !same(n, me) && !Object.keys(en).some((k) => same(k, n)));
     for (const n of unknown()) { const e = soundName(n, lines); if (e && !taken(e)) en[n] = e; }
     const rest = unknown();
-    const learned = JSON.stringify(en) !== JSON.stringify(data.en);
-    data.en = en;
+    const learned = JSON.stringify([en, call]) !== JSON.stringify([data.en, data.call]);
+    data.en = en; data.call = call;
     // 영어 이름으로 따로 생긴 대화는 원래 이름의 대화로 합친다
     let merged = false;
     for (const n of Object.keys(data.threads)) {
-      const k = koName(en, n);
+      const k = koName(en, n, call);
       if (k === n || busy.has(`${userId}:${chatId}:${n}`)) continue;
       const from = data.threads[n], to = data.threads[k];
       data.threads[k] = to ? { ...to, items: [...to.items, ...from.items].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(-KEEP), linked: to.linked || from.linked, seenMain: [...(to.seenMain || []), ...(from.seenMain || [])].slice(-60) } : from;
+      if (data.avatars[n] && !data.avatars[k]) data.avatars[k] = data.avatars[n];
       delete data.threads[n]; merged = true;
     }
-    const found = scan(messages, me, en);
+    const found = scan(messages, me, en, call);
     names = found.names;
     // 아직 안 나온 주요 인물도 카드에서 찾아 넣는다
     for (const n of cast(card)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
@@ -738,7 +750,7 @@ async function handleSms(msg, userId, sessionId) {
       if (!add.length) return;
       for (const [k, v] of add) data.en[k] = v;
       await saveSms(userId, chatId, data);
-      await smsState(userId, chatId, { names: names.map((n) => koName(data.en, n)).filter((n, i, a) => a.indexOf(n) === i), me, need });
+      await smsState(userId, chatId, { names: names.map((n) => koName(data.en, n, data.call)).filter((n, i, a) => a.indexOf(n) === i), me, need });
     }).catch((e) => console.warn("[내 단축어] 영어 이름을 저장하지 못함", e));
     const people = [...new Set([...Object.keys(data.threads), ...names])];
     return sendPhotos(userId, chatId, typeof msg.characterId === "string" ? msg.characterId : "", people.filter((n) => !data.faces[n]), sessionId);
@@ -753,7 +765,7 @@ async function handleSms(msg, userId, sessionId) {
     if (changed) await saveSms(userId, chatId, data);
     return;
   }
-  const name = okName(koName(data.en, okName(msg.name)));
+  const name = okName(koName(data.en, okName(msg.name), data.call));
   if (!name) return;
   const key = `${userId}:${chatId}:${name}`;
   const t = thread(data, name);
