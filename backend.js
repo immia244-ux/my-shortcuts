@@ -480,13 +480,13 @@ export function parseReply(raw, name, en) {
 const plain = (s) => String(s || "").replace(/<think[\s\S]*?<\/think\w*>/gi, "")
   .replace(FENCE, (all, inner) => (/^```\s*PHONE/i.test(all) ? `[시간과 장소: ${inner.trim().split("\n")[0]}]` : ""))
   .replace(/\[\[[^\]\n]*\]\]|!\[[^\]]*\]\([^)]*\)/g, "").replace(/\*/g, "").replace(/\n{2,}/g, "\n").trim();
-export function recentScene(messages, me) {
+export function recentScene(messages, me, max = 24000) {
   const out = []; let size = 0;
   for (const m of [...messages].reverse()) {
     if (m.role !== "assistant" && m.role !== "user") continue;
-    const t = plain(m.content).slice(-1800);
+    const t = plain(m.content).slice(-2600);
     if (!t) continue;
-    if (size + t.length > 9000 || out.length >= 12) break;
+    if (size + t.length > max || out.length >= 30) break;
     size += t.length;
     out.unshift(m.role === "user" ? `(${me}) ${t}` : t);
   }
@@ -541,21 +541,39 @@ async function sendPhotos(userId, chatId, characterId, names, sessionId) {
     if (/permission/i.test(String(e?.message))) spindle.sendToFrontend({ type: "sms_photos", chatId, need: true }, userId, opt);
   }
 }
+// 인사로 대화를 끝내려는 문자인지 본다
+export function isBye(text) {
+  const lines = String(text || "").split(/\n+/).map((x) => x.trim()).filter(Boolean), last = lines[lines.length - 1] || "";
+  if (!last || last.length > 70 || /[?？]/.test(last)) return false;
+  const t = last.toLowerCase().replace(/['’]/g, "");
+  return /\b(?:good ?night|gn|nighty|night night|bye+|byee+|goodbye|ttyl|talk (?:to you )?(?:later|tmrw|tomorrow|soon)|see (?:you|ya|u)(?!r)|cya|catch you later|laters?|gtg|g2g|gotta (?:go|run|sleep|bounce)|got to go|have to go|heading (?:in|out|to bed)|going to (?:bed|sleep)|sleep well|sweet dreams)\b/.test(t)
+    || /^(?:ok(?:ay)?[ ,.]+)?night[\s.!~]*[a-z]{0,10}[\s.!~]*$/.test(t)
+    || /(?:잘\s?자|굿나잇|굿밤|안녕|바이|이따\s?(?:봐|보자)|나중에\s?(?:봐|보자|얘기)|내일\s?(?:봐|보자)|또\s?연락|나\s?(?:간다|갈게|잘게|잔다)|끊을게|들어갈게)[\s.!~ㅋㅎ]*$/.test(t)
+    || /^(?:ok(?:ay)?|k+|kk|bet|cool|sure|fine|alright|aight|got it|will do|ㅇㅋ+|ㅇㅇ|오케이|알겠어|알았어|그래)[\s.!~]*$/.test(t);
+}
 async function askReply(userId, chatId, name, t) {
   const [{ me, text: read }, messages] = await Promise.all([
     readCard(userId, chatId, [
       block("char", { marker: "char_description" }), block("lore", { marker: "world_info_before" }), block("memory", { content: "{{loomSummary}}\n{{memories}}" }),
       block("split", { content: SPLIT }), block("persona", { marker: "persona_description" }),
     ]),
-    spindle.chat.getMessages(chatId, { tail: 16 }),
+    spindle.chat.getMessages(chatId, { tail: 40 }),
   ]);
   const note = noteBlock(await chatNote(userId, chatId).catch(() => ""));
   const data = await loadSms(userId, chatId), [story, base = ""] = read.split(SPLIT), mine = livePersona(data, mainSystem.get(`${userId}:${chatId}`), base).text;
   const setting = `${mine ? `[${me}]\n${mine}\n\n` : ""}${story.trim()}`.slice(0, 24000) + (note ? `\n\n${note}` : "");
   let cut = t.items.length;
   while (cut > 0 && t.items[cut - 1].me) cut--;
-  const log = t.items.slice(Math.max(0, cut - 30), cut).map((x) => logLine(x, name, me)).join("\n");
+  const log = t.items.slice(Math.max(0, cut - 120), cut).map((x) => logLine(x, name, me)).join("\n");
   const now = t.items.slice(cut).map((x) => x.text).join("\n");
+  // 몇 번이나 주고받았는지 세고, 인사가 나오면 거기서 끝낸다
+  const bye = isBye(now), theirs = [];
+  for (let i = cut - 1; i >= 0 && !t.items[i].me; i--) theirs.unshift(t.items[i]);
+  if (bye && theirs.some((x) => x.seen || (x.text && isBye(x.text)))) return [{ seen: true }];
+  let turns = 0;
+  for (let i = t.items.length - 1; i >= 0; i--) { const x = t.items[i]; if (x.seen || (i < cut && x.text && isBye(x.text) && !/^(?:ok|k|bet|cool|sure|fine|alright)/i.test(x.text))) break; if (x.me && (i === 0 || !t.items[i - 1].me)) turns++; }
+  const pace = bye ? `\n[이번 문자]\n${josa(me, "이", "가")} 대화를 마치려 한다. 짧은 인사 한 줄로 끝낸다. 질문, 새 이야기, 새 약속, 붙잡는 말, 놀리는 말을 덧붙이지 않는다.`
+    : turns >= 7 ? `\n[이번 문자]\n꽤 오래 주고받았다. 새 화제를 꺼내지 않고 하던 이야기를 매듭짓는다. 할 말이 남지 않았으면 ${josa(name, "이", "가")} 먼저 훈련, 수업, 잠 같은 실제 사정으로 짧게 인사하고 끝낸다.` : "";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120000);
   try {
@@ -565,7 +583,8 @@ async function askReply(userId, chatId, name, t) {
         { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. ${josa(name, "이", "가")} ${me}에게 휴대폰으로 보내는 문자만 쓴다.
 - ${name}의 성격, 말투, 지금 기분, ${me}와의 관계를 그대로 살린다. 무조건 다정하거나 편들지 않는다.
 - 실제 미국 대학생이 보내는 문자처럼 쓴다. 짧게 끊고 소문자, 줄임말, 오타를 섞는다. 다만 ${name}의 평소 말투와 성격에 맞는 만큼만 쓰고, 이모지도 그럴 사람만 쓴다.
-- ${josa(me, "이", "가")} 방금 보낸 말에 먼저 답한다. 질문에는 답하고 농담은 받아친다. 관심이 있으면 되묻거나 새 얘기를 꺼낸다. 늘 질문으로 끝내지는 않는다.
+- ${josa(me, "이", "가")} 방금 보낸 말에 먼저 답한다. 질문에는 답하고 농담은 받아친다. 관심이 있으면 되묻는다. 다만 실제 문자처럼 끝이 있다. 용건이 끝나면 질문이나 새 얘기를 붙이지 않고 거기서 멈춘다. 두 번 가운데 한 번은 질문도 약속도 도발도 없이 끝낸다.
+- [지금까지 나눈 문자]에서 이미 묻고 답한 것, 정한 약속, ${josa(me, "이", "가")} 알려 준 사실을 기억하고 쓴다. 이미 들은 것을 다시 묻거나 처음 듣는 척하지 않는다.
 - [최근 장면]의 시간, 장소, 하던 일을 이어받는다. 지금 ${me}와 같은 자리에 있으면 옆에서 몰래 보내는 문자가 된다.
 - ${josa(name, "이", "가")} 직접 보거나 들은 것과 널리 알려진 사실만 안다. 유명한 가문이면 이미 알고 있다. 다른 사람과 나눈 문자나 ${me}의 속마음은 모른다.
 - ${me}의 말과 행동은 쓰지 않는다. 문자로 할 수 없는 큰 사건을 만들지 않는다.
@@ -573,13 +592,13 @@ async function askReply(userId, chatId, name, t) {
 말풍선 하나를 한 줄에 쓴다. 보통 1~3줄, 많아도 4줄. 줄마다 이렇게 쓴다.
 영어 문자 || 자연스러운 한국어 반말 뜻
 사진을 보낼 때는 [photo: 짧은 설명] || [사진: 짧은 설명] 이라고 쓴다. ${josa(name, "이", "가")} 정말 답하지 않을 상황이면 (읽음) 한 줄만 쓴다.
-이름표, 지문, 설명, 따옴표, 상태창은 쓰지 않는다.` },
+이름표, 지문, 설명, 따옴표, 상태창은 쓰지 않는다.${pace}` },
         { role: "user", content: `[최근 장면]\n${recentScene(messages, me) || "(아직 없음)"}\n\n[지금까지 ${josa(name, "과", "와")} 나눈 문자]\n${log || "(처음 보내는 문자)"}\n\n${now ? `[방금 ${josa(me, "이", "가")} 보낸 문자]\n${now}` : `[상황]\n${josa(name, "이", "가")} 먼저 문자를 보낸다. 앞의 문자를 되풀이하지 않는다.`}\n\n${name}의 문자만 쓴다.` },
       ],
     });
     const items = parseReply(res?.content, name, data.en[name]);
     if (!items.length) throw new Error("답장이 비어 있어요. 다시 받기를 눌러 주세요.");
-    return items;
+    return bye ? items.slice(0, 1) : items;
   } finally { clearTimeout(timer); }
 }
 function smsError(e) {
@@ -713,10 +732,10 @@ export function smsNote(data, me) {
   const parts = [];
   for (const [name, t] of Object.entries(data.threads)) {
     if (!t.linked || !t.items.some((x) => !x.main)) continue;
-    parts.push(`<${josa(name, "과", "와")} 나눈 문자>\n${t.items.slice(-24).map((x) => logLine(x, name, me)).join("\n")}`);
+    parts.push(`<${josa(name, "과", "와")} 나눈 문자>\n${t.items.slice(-60).map((x) => logLine(x, name, me)).join("\n")}`);
   }
   if (!parts.length) return "";
-  return `[휴대폰 문자 기록]\n${josa(me, "이", "가")} 본편 장면 밖에서 실제로 주고받은 문자다. 문자를 나눈 사람은 내용을 기억하고 말과 행동에 자연스럽게 반영한다. 다른 사람은 직접 듣거나 화면을 보기 전까지 모른다. 문자를 그대로 옮겨 적거나 요약하지 않는다.\n\n${parts.join("\n\n")}`;
+  return `[휴대폰 문자 기록]\n${josa(me, "이", "가")} 본편 장면 밖에서 실제로 주고받은 문자다. 문자를 나눈 사람은 내용을 기억하고 말과 행동에 자연스럽게 반영한다. 다른 사람은 직접 듣거나 화면을 보기 전까지 모른다. 문자를 그대로 옮겨 적거나 요약하지 않는다. 문자에서 정한 약속과 이미 나눈 이야기를 처음 듣는 척하지 않고, 인사로 끝난 문자를 상태창에서 다시 이어 가지 않는다.\n\n${parts.join("\n\n")}`;
 }
 export function insertNote(messages, note) {
   if (!note) return messages;
@@ -761,6 +780,30 @@ export function spreadPhotos(messages) {
   return [...messages, { role: "system", content: "[사진 넣는 자리]\n앞에 적힌 사진 규칙 가운데 개수와 자리는 아래를 따른다.\n- 답장 하나에 [[인물:사진이름]]은 많아야 2개다. 장면에 여러 명이 있어도 가장 눈에 띄는 한두 명만 넣는다.\n- 사진 두 개를 연달아 쓰거나 답장 맨 위에 모아 쓰지 않는다. 그 인물이 처음 말하거나 움직이는 줄 바로 앞에 하나만 넣고, 다음 사진까지 대사나 지문이 네 줄 이상 온다.\n- 같은 장소, 같은 차림이면 직전 답장에 나온 인물의 사진을 다시 넣지 않는다. 넣을 이유가 없으면 사진 없이 쓴다.\n- 지난 답장에 사진이 몰려 있었어도 따라 하지 않는다." }];
 }
 const m_hist = (m) => m.__isChatHistory === true;
+// 긴 대화에서 AI가 놓치기 쉬운 것만 짧게 모아 답장 바로 앞에 다시 알려 준다: 내가 한 말, 이미 나온 질문, 이미 온 문자
+const QUOTE = /^[ \t>*_]*([^\s|｜ㅣ"“*`\[\]:#][^|｜ㅣ"“\n`\[\]:]{0,19}?)[ \t*_]*[|｜ㅣ][ \t]*["“]([^\n]*?)["”](?=[ \t]*(?:[(（*]|$))/gm;
+export function recall(messages, me) {
+  const hist = messages.filter((m) => m_hist(m) && typeof m.content === "string"), ai = hist.filter((m) => m.role === "assistant");
+  if (ai.length < 3 || !ai.some((m) => m.content.replace(FENCE, "").search(NAME_LINE) >= 0)) return messages;
+  const cut = (t, n) => (t.length > n ? t.slice(0, n).trim() + "…" : t);
+  const said = hist.filter((m) => m.role === "user").slice(0, -1).map((m) => cut(m.content.replace(/(^|\s)[/／][가-힣A-Za-z]+/g, " ").replace(/\s+/g, " ").trim(), 180)).filter((t) => t.length > 5).slice(-14);
+  const asked = [], texts = [];
+  for (const m of ai) {
+    for (const x of m.content.replace(FENCE, "").matchAll(QUOTE)) for (const q of x[2].match(/[^.!?]+\?+/g) || []) { const k = q.replace(/\s+/g, " ").trim().replace(/^['’]+/, ""); if (k.length > 11 && !asked.some((a) => a.k === k)) asked.push({ n: x[1].trim(), k }); }
+    for (const f of m.content.matchAll(FENCE)) { if (!/^```\s*PHONE/i.test(f[0])) continue; const s = /^\s*(?:문자|Text|Message)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s+([^\n]+)/m.exec(f[1]); texts.push(s && !/^(?:없음|None\b)/i.test(s[1]) ? { n: s[1].trim(), k: cut(s[2].trim(), 110) } : null); }
+  }
+  const got = texts.filter((x, i) => x && !texts.slice(i + 1).some((y) => y?.k === x.k)), last = texts.slice(-2), nag = last.length === 2 && last[0] && last[1] && last[0].n === last[1].n ? last[1].n : "";
+  const part = [];
+  if (said.length) part.push(`<{{user}}가 이미 한 말과 행동>\n${said.map((t) => `- ${t}`).join("\n")}`);
+  if (asked.length) part.push(`<인물들이 이미 한 질문. 답을 들었거나 지나간 것이다>\n${asked.slice(-26).map((a) => `- ${a.n}: ${cut(a.k, 110)}`).join("\n")}`);
+  if (got.length) part.push(`<상태창에 이미 온 문자>\n${got.slice(-7).map((a) => `- ${a.n}: ${a.k}`).join("\n")}`);
+  part.push(`<지킬 것>
+- 위에 있는 질문, 놀람, 농담을 같은 뜻으로 되풀이하지 않는다. 이미 들은 사실은 아는 상태에서 반응한다.
+- 쓰기 전에 지난 대화에서 지금 장소, 시각, 진행 중인 일, 누가 무엇을 언제 알게 됐는지를 확인하고 그대로 잇는다. 끝난 일을 다시 시작하거나 없던 사정을 만들지 않는다.
+- 상태창의 문자는 새 용건이 있을 때만 쓴다. 같은 재촉이나 비슷한 문장은 쓰지 않고, 새 용건이 없으면 비워 두는 표기(없음 또는 None)를 쓴다.${nag ? ` ${nag}의 문자는 연달아 왔으므로 이번에는 쓰지 않는다.` : ""}
+- 괄호 안 한국어 뜻에서 she, he를 모두 "걔"로 옮기지 않는다. 부모님은 엄마, 아빠, 어머니, 아버지로, 교수와 코치는 그 호칭으로 옮긴다.`);
+  return [...messages, { role: "system", content: `[잊지 말 것]\n지난 대화에서 뽑은 메모다. 답장에 그대로 옮겨 적지 않는다.\n\n${part.join("\n\n")}`.replaceAll("{{user}}", me || "사용자 캐릭터") }];
+}
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function matcher(list) {
@@ -823,6 +866,7 @@ function register() {
     try { if ((await smsPrefs(ctx.userId)).en) messages = englishPhone(messages); }
     catch (e) { console.warn("[내 단축어] 휴대폰 언어 설정을 읽지 못함", e); }
     messages = spreadPhotos(messages);
+    try { messages = recall(messages, ctx.chatId ? (await loadSms(ctx.userId, ctx.chatId)).me : ""); } catch (e) { console.warn("[내 단축어] 기억 메모를 만들지 못함", e); }
     const list = await load(ctx.userId);
     if (ctx.chatId) {
       try {
