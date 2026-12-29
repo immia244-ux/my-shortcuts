@@ -75,6 +75,10 @@ function apply(list, msg) {
   return null;
 }
 
+// 루미버스에서 애드온을 켜고 끄면 열려 있는 가문 화면도 바로 따라온다
+for (const name of ["CHAT_CHANGED", "PERSONA_CHANGED"]) {
+  try { spindle.on?.(name, (p, userId) => { if (userId) spindle.sendToFrontend({ type: "note_fam_poke", chatId: p?.chat?.id || p?.chatId || null }, userId); }); } catch { /* 없어도 창을 다시 열면 맞는다 */ }
+}
 spindle.onFrontendMessage((msg, userId, sessionId) => {
   if (!msg || typeof msg !== "object") return;
   if (String(msg.type).startsWith("sms_")) {
@@ -200,8 +204,8 @@ export function families(addons, persona, me, sys = [], live = null) {
     // 성: 영어 이름(Moretti)과 한글 이름(모레티)
     const sur = [...new Set([...title.split(/\s+/).filter((w) => /^[A-Za-zÀ-ÿ'’-]{4,}$/.test(w)), ...(/^[가-힣]{2,8}(?=$| ·)/.exec(sub) || []), ...kin.length ? [(/[가-힣]+$/.exec(body.match(/·[ \t]*[가-힣]{1,10}[ \t]+([가-힣]{2,10})[ \t]*[(（]/)?.[1] || "") || [""])[0]] : []].map(flat).filter((w) => w.length > 1))];
     const maybe = !!sw && !sw.on && !sw.set && part >= 0.8, twin = out.find((f) => f.text === text);
-    if (twin) { twin.on ||= on; continue; }
-    out.push({ id: String(a.id ?? out.length), title: title.slice(0, 60), sub, text, on, near, part, sur, maybe });
+    if (twin) { twin.on ||= on; twin.def ||= sw?.def === true; twin.ids.push(String(a.id)); continue; }
+    out.push({ id: String(a.id ?? out.length), title: title.slice(0, 60), sub, text, on, near, part, sur, maybe, def: sw?.def === true, ids: [String(a.id)] });
   }
   // 캐릭터에 묶어 자동으로 켜지는 애드온은 스위치에 안 보여서, 본편이 실제로 읽은 글로 확인한다
   if (live && !out.some((f) => f.on)) for (const f of out) f.on = f.maybe;
@@ -224,11 +228,67 @@ export async function switches(userId, chatId) {
   if (!p) return null;
   const here = meta.persona_addon_states?.[p.id] || {}, arr = (v) => (Array.isArray(v) ? v.filter((a) => a?.id) : []), live = new Map();
   const own = arr(p.metadata?.addons);
-  for (const a of [...own, ...arr(p.metadata?.attached_global_addons)]) { const set = typeof here[a.id] === "boolean"; live.set(String(a.id), { on: set ? here[a.id] : a.enabled === true, set }); }
+  for (const a of [...own, ...arr(p.metadata?.attached_global_addons)]) { const set = typeof here[a.id] === "boolean"; live.set(String(a.id), { on: set ? here[a.id] : a.enabled === true, set, def: a.enabled === true }); }
   live.base = String(p.description || "");
-  return { live, own, name: p.name };
+  return { live, own, name: p.name, pid: p.id };
 }
-async function sendFamilies(msg, userId, sessionId, chatId) {
+// 본편이 예전에 읽은 페르소나 글을 지금 스위치에 맞춘다. 켠 가문은 넣고, 이 방에서 끈 가문은 뺀다.
+export function fitPersona(text, addons, live, me) {
+  let out = String(text || "");
+  if (!live) return out;
+  const flatten = (t) => t.replace(/\s+/g, "");
+  for (const a of addons) {
+    const sw = live.get(String(a.id)); if (!sw || a.outlet_name?.trim?.()) continue;
+    const body = String(a.content || "").replace(/\r/g, "").replace(/\{\{user\}\}|\{user\}/gi, me || "나").trim(); if (!body) continue;
+    const lines = body.split("\n").map((l) => l.trim()).filter((l) => l.length > 7), now = flatten(out), hit = lines.length ? lines.filter((l) => now.includes(flatten(l))).length / lines.length : +now.includes(flatten(body));
+    if (sw.on && hit < 0.8) out = `${out.trimEnd()}\n${body}`;
+    else if (!sw.on && sw.set && hit >= 0.8) out = out.replace(body, "").replace(/\n{3,}/g, "\n\n");
+  }
+  return out.trim();
+}
+async function personaNow(userId, chatId, data, base, me) {
+  const live = livePersona(data, mainSystem.get(`${userId}:${chatId}`), base);
+  try {
+    const sw = await switches(userId, chatId);
+    if (sw) live.text = fitPersona(live.text, [...((await spindle.global_addons.list({ limit: 200, userId }))?.data || []), ...sw.own], sw.live, me);
+  } catch { /* 허용 전에는 예전 방식 그대로 쓴다 */ }
+  return live;
+}
+// 버튼을 누른 가문만 이 채팅방에서 켜거나 끈다. 다른 방과 페르소나 기본값은 그대로 둔다.
+export function flipStates(meta, pid, want) {
+  const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), ids = Object.keys(want), order = Array.isArray(obj(meta.persona_addon_toggle_order)[pid]) ? meta.persona_addon_toggle_order[pid] : [];
+  return {
+    ...meta,
+    persona_addon_states: { ...obj(meta.persona_addon_states), [pid]: { ...obj(obj(meta.persona_addon_states)[pid]), ...want } },
+    persona_addon_toggle_order: { ...obj(meta.persona_addon_toggle_order), [pid]: [...order.filter((x) => !ids.includes(x)), ...ids.filter((x) => !want[x]), ...ids.filter((x) => want[x])] },
+    persona_addon_avatar_versions: { ...obj(meta.persona_addon_avatar_versions), [pid]: `${Date.now()}` },
+  };
+}
+async function flipFamily(msg, userId, chatId) {
+  for (let turn = 0; turn < 4; turn++) {
+    const sw = await switches(userId, chatId);
+    if (!sw) throw new Error("이 방에서 쓰는 페르소나를 찾지 못했어요. 페르소나를 먼저 골라 주세요.");
+    const list = families([...((await spindle.global_addons.list({ limit: 200, userId }))?.data || []), ...sw.own], "", "", [], sw.live), it = list.find((f) => f.id === msg.id || f.ids.includes(String(msg.id)));
+    if (!it) throw new Error("이 가문을 애드온에서 찾지 못했어요. 창을 닫았다가 다시 열어 주세요.");
+    const want = {};
+    // 새로 켤 때는 가문을 한 방에 하나만 남긴다
+    for (const f of list) for (const x of f.ids) if (f === it ? sw.live.has(x) : msg.on && sw.live.get(x)?.on) want[x] = false;
+    if (msg.on) {
+      const id = it.ids.find((x) => sw.live.has(x)) || it.ids[0];
+      if (!sw.live.has(id)) {
+        // 아직 페르소나에 없는 가문은 꺼진 채로 붙이고, 이 방에서만 켠다
+        const p = await spindle.personas.get(sw.pid, userId), refs = Array.isArray(p?.metadata?.attached_global_addons) ? p.metadata.attached_global_addons : [];
+        if (!p) throw new Error("페르소나를 찾지 못했어요.");
+        if (!refs.some((a) => a?.id === id)) await spindle.personas.update(sw.pid, { metadata: { ...(p.metadata || {}), attached_global_addons: [...refs, { id, enabled: false }] } }, userId);
+      }
+      want[id] = true;
+    }
+    const meta = (await spindle.chats.get(chatId, userId))?.metadata || {};
+    if (await spindle.chats.compareAndSetMetadata(chatId, { expected_metadata: meta, metadata: flipStates(meta, sw.pid, want) }, userId)) return { on: !!msg.on, title: it.title };
+  }
+  throw new Error("방금 채팅이 바뀌고 있어서 못 바꿨어요. 한 번만 더 눌러 주세요.");
+}
+async function sendFamilies(msg, userId, sessionId, chatId, did) {
   const addons = (await spindle.global_addons.list({ limit: 200, userId }))?.data || [], data = await loadSms(userId, chatId);
   let sw = null, link = false;
   try { sw = await switches(userId, chatId); } catch (e) { link = /permission/i.test(String(e?.message)); console.warn("[내 단축어] 애드온 스위치를 읽지 못함", e); }
@@ -237,12 +297,13 @@ async function sendFamilies(msg, userId, sessionId, chatId) {
   catch (e) { console.warn("[내 단축어] 페르소나를 읽지 못함", e); }
   const sys = mainSystem.get(`${userId}:${chatId}`), live = livePersona(data, sys, mine);
   if (live.changed) await saveSms(userId, chatId, data).catch(() => {});
-  spindle.sendToFrontend({ type: "note_fam", chatId, list: families([...addons, ...(sw?.own || [])], live.text, me, sys, sw?.live), link, who: sw?.name || "", seen: { me: live.text.length, main: (sys || []).length } }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
+  spindle.sendToFrontend({ type: "note_fam", chatId, list: families([...addons, ...(sw?.own || [])], live.text, me, sys, sw?.live), link, did, who: sw?.name || "", seen: { me: live.text.length, main: (sys || []).length } }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
 }
 async function handleNote(msg, userId, sessionId) {
   const chatId = String(msg.chatId || "");
   if (!chatId) return;
   if (msg.type === "note_family") return sendFamilies(msg, userId, sessionId, chatId);
+  if (msg.type === "note_fam_set") return sendFamilies(msg, userId, sessionId, chatId, await flipFamily(msg, userId, chatId));
   const text = String(msg.text ?? "").replace(/\r/g, "").slice(0, NOTE_MAX);
   let list = await savedNotes(userId), added, fill;
   if (msg.type === "note_save") await writeNote(userId, noteFile(chatId), text, { text });
@@ -560,7 +621,7 @@ async function askReply(userId, chatId, name, t) {
     spindle.chat.getMessages(chatId, { tail: 40 }),
   ]);
   const note = noteBlock(await chatNote(userId, chatId).catch(() => ""));
-  const data = await loadSms(userId, chatId), [story, base = ""] = read.split(SPLIT), mine = livePersona(data, mainSystem.get(`${userId}:${chatId}`), base).text;
+  const data = await loadSms(userId, chatId), [story, base = ""] = read.split(SPLIT), mine = (await personaNow(userId, chatId, data, base, me)).text;
   const setting = `${mine ? `[${me}]\n${mine}\n\n` : ""}${story.trim()}`.slice(0, 24000) + (note ? `\n\n${note}` : "");
   let cut = t.items.length;
   while (cut > 0 && t.items[cut - 1].me) cut--;
@@ -632,7 +693,7 @@ async function handleSms(msg, userId, sessionId) {
     let me = data.me || "사용자", card = "", mine = "", need = false;
     try { ({ me, text: card } = await readCard(userId, chatId, [block("char", { marker: "char_description" }), block("sys", { content: "{{system}}" }), block("split", { content: SPLIT }), block("persona", { marker: "persona_description" })])); [card, mine = ""] = card.split(SPLIT); }
     catch (e) { need = /permission/i.test(String(e?.message)); console.warn("[내 단축어] 카드를 읽지 못함", e); }
-    const live = livePersona(data, mainSystem.get(`${userId}:${chatId}`), mine);
+    const live = await personaNow(userId, chatId, data, mine, me);
     mine = live.text;
     const en = { ...english(mine), ...english(card) };
     // 지금 페르소나의 가족 이름이 먼저다. 예전 이름은 겹치지 않는 것만 남긴다
