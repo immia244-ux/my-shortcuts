@@ -2,16 +2,16 @@
 const CSS = `
 .msc-panel{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;overflow:hidden;
  max-height:min(430px,calc(52dvh / var(--lumiverse-ui-scale,1)));border:1px solid var(--lumiverse-border,#8883);border-radius:16px;
- background:var(--lumiverse-bg-elevated,#1c1c1e);color:var(--lumiverse-text,#eee);box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:14px;line-height:1.45;text-align:left}
+ background:var(--lumiverse-bg-elevated,#1c1c1e);color:var(--lumiverse-text,#eee);box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)));line-height:1.45;text-align:left}
 .msc-panel[hidden]{display:none}
 .msc-panel *{box-sizing:border-box}
 .msc-list{overflow-y:auto;overscroll-behavior:contain;padding:6px;flex:1 1 auto;min-height:0}
 .msc-row{display:flex;align-items:center;border-radius:11px}
 .msc-row[data-on]{background:var(--lumiverse-fill,rgba(128,128,128,.14))}
 .msc-pick{flex:1;min-width:0;display:block;padding:9px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.msc-name{font-weight:600;font-size:15px;display:flex;align-items:center;gap:6px}
+.msc-name{font-weight:600;font-size:1em;display:flex;align-items:center;gap:6px}
 .msc-name svg{opacity:.55;flex:none}
-.msc-desc{display:block;color:var(--lumiverse-text-muted,#999);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msc-desc{display:block;color:var(--lumiverse-text-muted,#999);font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msc-more{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--lumiverse-text-muted,#999);font:700 17px/1 sans-serif;cursor:pointer}
 .msc-menu{display:flex;flex-wrap:wrap;gap:6px;padding:2px 10px 10px}
 .msc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--lumiverse-border,#8883);flex:none}
@@ -21,12 +21,12 @@ const CSS = `
 .msc-btn.bad{color:var(--lumiverse-danger,#e5484d)}
 .msc-btn:disabled{opacity:.5}
 .msc-form{display:flex;flex-direction:column;gap:9px;padding:14px;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0}
-.msc-form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--lumiverse-text-muted,#999)}
+.msc-form label{display:flex;flex-direction:column;gap:4px;font-size:.92em;color:var(--lumiverse-text-muted,#999)}
 .msc-form input,.msc-form textarea{width:100%;padding:9px 11px;border:1px solid var(--lumiverse-border,#8884);border-radius:10px;background:var(--lumiverse-fill-subtle,rgba(128,128,128,.08));color:var(--lumiverse-text,#eee);font:inherit;font-size:16px}
-.msc-form textarea{min-height:120px;resize:vertical;line-height:1.5}
-.msc-note{margin:0;font-size:13px;color:var(--lumiverse-text-muted,#999)}
-.msc-err{margin:0;font-size:13px;color:var(--lumiverse-danger,#e5484d)}
-.msc-warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--lumiverse-border,#8883);font-size:13px;flex:none}
+.msc-form textarea{resize:none;line-height:1.5}
+.msc-note{margin:0;font-size:.92em;color:var(--lumiverse-text-muted,#999)}
+.msc-err{margin:0;font-size:.92em;color:var(--lumiverse-danger,#e5484d)}
+.msc-warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--lumiverse-border,#8883);font-size:.92em;flex:none}
 .msc-empty{padding:20px 14px;text-align:center;color:var(--lumiverse-text-muted,#999)}
 .msc-slash{width:36px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--lumiverse-text-dim,var(--lumiverse-text-muted,#999));font:600 18px/1 sans-serif;cursor:pointer;padding:0}
 .msc-ink{position:absolute;z-index:2;margin:0;border-style:solid;border-color:transparent;background:none;overflow-x:hidden;overflow-y:auto;pointer-events:none;user-select:none;-webkit-user-select:none;font-synthesis:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -204,6 +204,19 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .nt-fam li::marker{color:var(--m)}
 .nt-ask .sms-btn:not(.main){background:var(--b)}
 .nt-body .sms-row{padding:10px 4px;border-bottom:1px solid var(--l)}
+.sms.note{font-size:var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))}
+.sms.note .sms-top h2{font-size:1.2em}
+/* 아이폰은 입력칸 글씨가 16px보다 작으면 화면을 확대해 버린다. 진짜 크기는 16px로 두고 보이는 크기만 줄인다. */
+.msc-fit{position:relative;display:block;width:100%;flex:none;height:42px}
+.msc-fit.big{height:max(150px,min(24dvh,230px))}
+.sms.note .msc-fit.big{flex:1 0 120px;height:auto;min-height:120px}
+.msc-fit>textarea,.msc-fit>input{position:absolute;left:0;top:0;width:calc(100%/var(--msc-k,1))!important;height:calc(100%/var(--msc-k,1))!important;min-height:0!important;max-width:none;font-size:16px!important;transform:scale(var(--msc-k,1));transform-origin:0 0}
+.sms.note .nt-body p,.sms.note .nt-line,.sms.note .sms-row small,.sms.note .nt-names,.sms.note .nt-fam h4,.sms.note .sms-err{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*.92)}
+.sms.note .nt-acts .main,.sms.note .sms-row b,.sms.note .nt-fam,.sms.note .nt-fam h5{font-size:var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))}
+.sms.note .nt-fam h3{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*1.2)}
+.sms.note .nt-fam h3 small,.sms.note .nt-body .nt-fam .nt-sub{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*.9)}
+.sms.note .nt-body .nt-fam p:not(.nt-sub){font-size:inherit}
+body:has(.msc-panel:not([hidden])) [data-component="ScrollToBottom"]{visibility:hidden}
 [class*="_addonCard_"] textarea[class*="_addonContent_"]{min-height:200px;max-height:52vh;max-height:52dvh;field-sizing:content;padding:12px 14px;font-size:16px;line-height:1.65}
 [class*="_addonCard_"] input[class*="_addonLabelInput_"]{min-height:40px;font-size:16px}
 [class*="_modal_"]:has([class*="_addonCard_"]){max-width:min(860px,100%)!important}
@@ -290,6 +303,41 @@ function setupInk(field, names) {
   const theme = typeof MutationObserver === "function" ? new MutationObserver(soon) : null;
   theme?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme-mode", "class"] });
   return { soon, dispose() { cancelAnimationFrame(frame); document.removeEventListener("input", onInput, true); document.removeEventListener("scroll", onScroll, true); theme?.disconnect(); off(); watch?.disconnect(); } };
+}
+function shrink(n) { const w = document.createElement("span"); w.className = n.tagName === "TEXTAREA" ? "msc-fit big" : "msc-fit"; w.append(n); return w; }
+// 채팅 글씨 크기를 재서 단축어 목록, 유저노트, 레딧 카드가 똑같이 따라가게 한다.
+function setupSize() {
+  const doc = document.documentElement, done = new WeakSet(), sheets = [];
+  let timer = 0, sheet = null;
+  try { sheet = new CSSStyleSheet(); sheet.replaceSync(".rd{zoom:var(--msc-rd,1)}"); } catch { sheet = null; }
+  const put = (k, v) => { if (doc.style.getPropertyValue(k) !== v) doc.style.setProperty(k, v); };
+  const islands = () => document.querySelectorAll("[data-lumiverse-html-island]");
+  // 카드 안에서 제일 긴 글(본문)의 글씨 크기
+  function bodySize(card) {
+    let best = null, len = 0;
+    for (const n of card.querySelectorAll("*")) { let c = 0; for (const t of n.childNodes) if (t.nodeType === 3) c += t.data.trim().length; if (c > len) { len = c; best = n; } }
+    return best && len > 20 ? parseFloat(getComputedStyle(best).fontSize) : 0;
+  }
+  function measure() {
+    timer = 0;
+    try {
+      const p = document.querySelector('[class*="_prose_"] p') || document.querySelector('[data-component="MessageContent"]');
+      const fs = p ? parseFloat(getComputedStyle(p).fontSize) : 0;
+      if (!(fs >= 9 && fs <= 32)) return;
+      put("--msc-fs", `${fs}px`); put("--msc-k", String(Math.round(fs / 16 * 10000) / 10000));
+      for (const h of islands()) { const card = h.shadowRoot?.querySelector(".rd"), size = card && bodySize(card); if (size) { put("--msc-rd", String(Math.round(Math.min(1.5, Math.max(0.65, fs / size)) * 1000) / 1000)); break; } }
+    } catch { /* 못 재면 기본 크기를 쓴다 */ }
+  }
+  const soon = () => { if (!timer) timer = setTimeout(measure, 250); };
+  function scan() {
+    if (sheet) for (const h of islands()) { const r = h.shadowRoot; if (!r || done.has(r)) continue; try { r.adoptedStyleSheets = [...r.adoptedStyleSheets, sheet]; done.add(r); sheets.push(new WeakRef(r)); } catch { /* 이 카드는 원래 크기로 둔다 */ } }
+    soon();
+  }
+  const seen = new MutationObserver(scan), look = new MutationObserver(soon);
+  seen.observe(document.body, { childList: true, subtree: true });
+  look.observe(doc, { attributes: true, attributeFilter: ["class", "data-theme-mode", "style"] });
+  scan(); measure();
+  return { measure, dispose() { clearTimeout(timer); seen.disconnect(); look.disconnect(); for (const w of sheets) { const r = w.deref(); if (r) r.adoptedStyleSheets = r.adoptedStyleSheets.filter((x) => x !== sheet); } doc.style.removeProperty("--msc-fs"); doc.style.removeProperty("--msc-k"); doc.style.removeProperty("--msc-rd"); } };
 }
 export function findQuery(text, caret) {
   const m = /(^|\s)[/／]([^\s/／]*)$/.exec(text.slice(0, caret));
@@ -590,7 +638,7 @@ function setupNote(ctx, el) {
   function area(value, label, hint, onInput) {
     const t = el("textarea"); t.value = value; t.maxLength = MAX; t.placeholder = hint; t.setAttribute("aria-label", label);
     t.addEventListener("input", () => onInput(t.value));
-    return t;
+    return shrink(t);
   }
   const count = (n) => `${n.toLocaleString("ko-KR")}자`;
   function askBox(message, ...buttons) {
@@ -630,7 +678,7 @@ function setupNote(ctx, el) {
       input.addEventListener("input", () => { ask.title = input.value; ok.textContent = same() ? "덮어쓰기" : "보관하기"; });
       input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) ok.click(); });
       const box = askBox("다른 채팅에서도 꺼내 쓸 수 있게 제목을 붙여 주세요.", ok, cancel());
-      box.insertBefore(input, box.lastChild); body.append(box);
+      box.insertBefore(shrink(input), box.lastChild); body.append(box);
     } else if (ask?.kind !== "leave") { const acts = el("div", "nt-acts"); acts.append(keep, go); body.append(acts); }
     return body;
   }
@@ -642,7 +690,7 @@ function setupNote(ctx, el) {
     const go = button("sms-btn main", "저장", () => { status = "저장하는 중이에요…"; send({ type: "note_keep", id: edit.id, title: edit.title, text: edit.text }); });
     const fresh = () => { num.textContent = count(edit.text.length); go.disabled = !edit.title.trim() || !edit.text.trim() || (edit.title === edit.was.title && edit.text === edit.was.text); };
     const ta = area(edit.text, "노트 내용 고치기", "노트 내용", (v) => { edit.text = v; fresh(); });
-    fresh(); line.append(num); body.append(input, ta, line);
+    fresh(); line.append(num); body.append(shrink(input), ta, line);
     if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
     if (ask?.kind === "drop") body.append(askBox("보관함에서 지울까요? 이미 채팅에 넣은 노트는 그대로 있어요.", button("sms-btn bad", "지우기", () => { send({ type: "note_drop", id: edit.id }); edit = ask = null; render(); }), cancel()));
     else if (ask?.kind !== "leave") {
@@ -900,6 +948,7 @@ export function setup(ctx) {
     if (text !== undefined) n.textContent = text;
     return n;
   };
+  const size = setupSize();
   const ink = setupInk(field, () => items.map((x) => x.name));
   const sms = setupSms(ctx, el);
   const note = setupNote(ctx, el);
@@ -1005,7 +1054,7 @@ export function setup(ctx) {
     n.placeholder = opts.placeholder || "";
     n.addEventListener("input", () => { form[key] = n.value; });
     if (opts.focus) n.setAttribute("data-first", "");
-    wrap.append(n);
+    wrap.append(shrink(n));
     return wrap;
   }
   function renderForm() {
@@ -1139,6 +1188,6 @@ export function setup(ctx) {
     for (const off of offs) off();
     clearTimeout(askTimer);
     for (const h of menus) { try { h.destroy(); } catch { /* 이미 정리됨 */ } }
-    ink.dispose(); sms.dispose(); note.dispose(); panel.remove(); slash.remove();
+    size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); panel.remove(); slash.remove();
   };
 }
