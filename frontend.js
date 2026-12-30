@@ -29,6 +29,12 @@ const CSS = `
 .msc-warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--lumiverse-border,#8883);font-size:13px;flex:none}
 .msc-empty{padding:20px 14px;text-align:center;color:var(--lumiverse-text-muted,#999)}
 .msc-slash{width:36px;height:40px;border:0;border-radius:12px;background:transparent;color:var(--lumiverse-text-dim,var(--lumiverse-text-muted,#999));font:600 18px/1 sans-serif;cursor:pointer;padding:0}
+.msc-ink{position:absolute;z-index:2;margin:0;border-style:solid;border-color:transparent;background:none;overflow-x:hidden;overflow-y:auto;pointer-events:none;user-select:none;-webkit-user-select:none;font-synthesis:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.msc-ink::-webkit-scrollbar{width:3px}
+.msc-ink::-webkit-scrollbar-thumb,.msc-ink::-webkit-scrollbar-track{background:transparent}
+.msc-ink span{color:#2757b1;-webkit-text-fill-color:#2757b1;-webkit-text-stroke:.7px #2757b1}
+html[data-theme-mode="dark"] .msc-ink span{color:#8fb4ff;-webkit-text-fill-color:#8fb4ff;-webkit-text-stroke-color:#8fb4ff}
+textarea[data-msc-ink]{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:var(--msc-caret)!important}
 .msc-slash[data-on],.msc-slash:hover{color:var(--lumiverse-text,#eee);background:var(--lumiverse-fill,rgba(128,128,128,.14))}
 :root{--ph-sms:block;--ph-rep:none}
 .sms{--b:#fff;--h:#fff5f7;--t:#241a1e;--m:#7a666d;--l:#f0dfe4;--o:#f1f0f3;--p:#d92f62;--pt:#fff;--f:#f7f3f5;position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:20px;background:rgba(20,8,14,.42);font:15.5px/1.5 var(--lumiverse-font-family,system-ui,sans-serif);color:var(--t);word-break:keep-all;overflow-wrap:anywhere;text-align:left}
@@ -219,6 +225,72 @@ export function parseBulk(text) {
   });
 }
 export const toBulk = (items) => items.map((x) => `/${x.name}${x.desc ? ` | ${x.desc}` : ""}\n${x.content}`).join("\n===\n");
+// 입력창에서 파랗게 칠할 단축어 자리. 서버가 단축어로 알아보는 규칙과 같다.
+export function findTokens(text, names) {
+  const list = names.filter(Boolean).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!list.length) return [];
+  const re = new RegExp(`(^|\\s)[/／](?:${list.join("|")})(?=$|[\\s.,!?~])`, "g");
+  return [...text.matchAll(re)].map((m) => [m.index + m[1].length, m.index + m[0].length]);
+}
+// 입력칸은 글자 일부만 색칠할 수 없어서, 똑같은 글을 위에 겹쳐 그리고 원래 글자는 투명하게 둔다.
+// 굵게 하면 글자 폭이 달라져 커서가 어긋나므로 획만 두껍게 한다.
+const SAME = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "fontStretch", "fontVariantLigatures", "fontVariantNumeric", "fontFeatureSettings", "fontKerning", "lineHeight", "letterSpacing", "wordSpacing", "textAlign", "textIndent", "textTransform", "textRendering", "direction", "tabSize", "whiteSpace", "overflowWrap", "wordBreak", "scrollbarGutter", "scrollbarWidth", "boxSizing", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"];
+function setupInk(field, names) {
+  let layer = null, ta = null, frame = 0, inner = null;
+  const watch = typeof ResizeObserver === "function" ? new ResizeObserver(() => paint()) : null;
+  // 아이폰은 입력칸 안쪽에 보이지 않는 여백이 더 있다. 줄이 바뀌는 폭을 비교해서 잰다.
+  function innerPad() {
+    if (inner !== null) return inner;
+    const least = (tag) => {
+      const n = document.createElement(tag); if (tag === "textarea") n.rows = 1;
+      n.setAttribute("aria-hidden", "true"); n.tabIndex = -1;
+      n.style.cssText = "position:fixed;left:-999px;top:0;visibility:hidden;box-sizing:content-box;height:20px;min-height:0;min-width:0;max-width:none;margin:0;padding:0;border:0;overflow:hidden;scrollbar-gutter:auto;font:16px/20px monospace;letter-spacing:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal";
+      if (tag === "textarea") n.value = "mmmmmmmm"; else n.textContent = "mmmmmmmm";
+      document.body.append(n);
+      let lo = 20, hi = 260;
+      while (hi - lo > 0.25) { const w = (lo + hi) / 2; n.style.width = `${w}px`; if (n.scrollHeight > 25) lo = w; else hi = w; }
+      n.remove(); return hi;
+    };
+    try { const d = (least("textarea") - least("div")) / 2; inner = d > 0.5 && d < 8 ? Math.round(d) : 0; } catch { inner = 0; }
+    return inner;
+  }
+  function off() {
+    layer?.remove(); layer = null;
+    if (ta) { ta.removeAttribute("data-msc-ink"); ta.style.removeProperty("--msc-caret"); watch?.unobserve(ta); ta = null; }
+  }
+  function paint() {
+    try {
+      const f = field(), text = f?.value || "", hits = f && f.parentElement ? findTokens(text, names()) : [];
+      if (ta && ta !== f) off();
+      if (!hits.length) { off(); return; }
+      if (!ta) { ta = f; watch?.observe(f); }
+      f.removeAttribute("data-msc-ink"); // 원래 글자색을 읽으려고 잠깐 끈다
+      const cs = getComputedStyle(f);
+      if (!layer || layer.parentElement !== f.parentElement) { layer?.remove(); layer = document.createElement("div"); layer.className = "msc-ink"; layer.setAttribute("aria-hidden", "true"); f.parentElement.append(layer); }
+      for (const k of SAME) layer.style[k] = cs[k];
+      const pad = innerPad(), fill = cs.webkitTextFillColor || cs.color;
+      if (pad) { layer.style.paddingLeft = `${parseFloat(cs.paddingLeft) + pad}px`; layer.style.paddingRight = `${parseFloat(cs.paddingRight) + pad}px`; }
+      Object.assign(layer.style, { left: `${f.offsetLeft}px`, top: `${f.offsetTop}px`, width: `${f.offsetWidth}px`, height: `${f.offsetHeight}px`, color: fill, opacity: cs.opacity });
+      f.style.setProperty("--msc-caret", cs.caretColor === "auto" ? fill : cs.caretColor);
+      const parts = []; let at = 0;
+      for (const [a, b] of hits) { if (a > at) parts.push(text.slice(at, a)); const n = document.createElement("span"); n.textContent = text.slice(a, b); parts.push(n); at = b; }
+      parts.push(`${text.slice(at)}\u200b`);
+      layer.replaceChildren(...parts);
+      // 줄바꿈이 다르게 되면 글자가 어긋나 보인다. 그럴 땐 색칠을 포기하고 원래대로 둔다.
+      if (Math.abs(layer.scrollHeight - f.scrollHeight) > (parseFloat(cs.lineHeight) || 20) / 2) { off(); return; }
+      f.setAttribute("data-msc-ink", "");
+      layer.scrollTop = f.scrollTop;
+    } catch { off(); }
+  }
+  const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(paint); };
+  const onInput = (e) => { if (e.target === field()) { paint(); soon(); } };
+  const onScroll = (e) => { if (layer && e.target === ta) layer.scrollTop = ta.scrollTop; };
+  document.addEventListener("input", onInput, true);
+  document.addEventListener("scroll", onScroll, true);
+  const theme = typeof MutationObserver === "function" ? new MutationObserver(soon) : null;
+  theme?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme-mode", "class"] });
+  return { soon, dispose() { cancelAnimationFrame(frame); document.removeEventListener("input", onInput, true); document.removeEventListener("scroll", onScroll, true); theme?.disconnect(); off(); watch?.disconnect(); } };
+}
 export function findQuery(text, caret) {
   const m = /(^|\s)[/／]([^\s/／]*)$/.exec(text.slice(0, caret));
   return m ? { start: m.index + m[1].length, end: caret, q: m[2] } : null;
@@ -828,6 +900,7 @@ export function setup(ctx) {
     if (text !== undefined) n.textContent = text;
     return n;
   };
+  const ink = setupInk(field, () => items.map((x) => x.name));
   const sms = setupSms(ctx, el);
   const note = setupNote(ctx, el);
   // 입력창 ⋯(부가 기능) 메뉴에도 넣는다
@@ -1049,10 +1122,10 @@ export function setup(ctx) {
   document.addEventListener("pointerdown", onOutside, true);
 
   const offs = [
-    composer.onChange(sync),
+    composer.onChange(() => { ink.soon(); sync(); }),
     ctx.onBackendMessage((m) => {
       if (sms.message(m) || note.message(m)) return;
-      if (m?.type === "list") { loaded = true; clearTimeout(askTimer); items = Array.isArray(m.items) ? m.items : []; if (view === "list") render(); }
+      if (m?.type === "list") { loaded = true; clearTimeout(askTimer); items = Array.isArray(m.items) ? m.items : []; ink.soon(); if (view === "list") render(); }
       else if (m?.type === "done" && m.req === pending) { pending = null; if (view === "form" || view === "bulk") back(); }
       else if (m?.type === "error" && (m.req === pending || !m.req)) { pending = null; error = m.message || "저장하지 못했어요."; if (view !== "closed") render(); }
     }),
@@ -1066,6 +1139,6 @@ export function setup(ctx) {
     for (const off of offs) off();
     clearTimeout(askTimer);
     for (const h of menus) { try { h.destroy(); } catch { /* 이미 정리됨 */ } }
-    sms.dispose(); note.dispose(); panel.remove(); slash.remove();
+    ink.dispose(); sms.dispose(); note.dispose(); panel.remove(); slash.remove();
   };
 }
