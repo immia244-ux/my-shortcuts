@@ -204,6 +204,7 @@ html[data-theme-mode="dark"] .tx-card{background:#1c1c1f}
 .tx-card>button,.tx-card b{font-size:15px}
 .tx-card small{display:block;margin-top:1px;font-size:12px;color:var(--m)}
 .tx-card .bad{color:#d3283c}
+.tx-card select{flex:none;width:46%;height:38px;padding:0 12px;border:1px solid var(--l);border-radius:19px;background:var(--o);color:var(--t);font:inherit;font-size:13.5px;font-weight:600}
 html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .tx-card input{appearance:none;flex:none;position:relative;width:50px;height:30px;margin:0;border-radius:99px;background:#b4b4bb;cursor:pointer}
 .tx-card input::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}
@@ -418,7 +419,7 @@ const feelIcon = { heart: ICON.heart, up: "👍", down: "👎", haha: "<b>HA<br>
 // 휴대폰 문자 화면
 function setupSms(ctx, el) {
   const composer = ctx.composer;
-  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false, en = {}, call = {}, prefs = { en: true, ko: false }, now = null;
+  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false, en = {}, call = {}, prefs = { en: true, ko: false }, now = null, links = [], conn = "", spent = null;
   let sheet = null, tease = "", waitPeek = "";
   const drafts = new Map(), pics = new Map(), asking = new Set(), shown = new Map(); let step = 0;
   const root = el("div", "sms tx");
@@ -553,6 +554,8 @@ function setupSms(ctx, el) {
     a.append(toggle("Remember in the story", t.linked ? `${label(who)} knows about these texts in the main story.` : "These texts stay out of the main story.", t.linked, (v) => { t.linked = v; send({ type: "sms_link", name: who, on: v }); render(); }));
     b.append(toggle("Show Korean", "한국어 뜻을 말풍선 아래에 늘 보여 줘요. 꺼져 있어도 말풍선을 누르면 보여요.", prefs.ko, (v) => { prefs = { ...prefs, ko: v }; send({ type: "sms_prefs", ko: v }); render(); }),
       toggle("Phone in English", "답장 끝에 나오는 휴대폰 화면을 영어로 써요. 다음 답장부터 바뀌어요.", prefs.en, (v) => { prefs = { ...prefs, en: v }; send({ type: "sms_prefs", en: v }); render(); }));
+    { const l = el("label"), s = el("span"), k = el("select"); s.append(el("b", "", "문자에 쓸 AI"), el("small", "", spent ? `방금 쓴 토큰 ${spent.i.toLocaleString("ko-KR")} → ${spent.o.toLocaleString("ko-KR")}` : "본편은 바뀌지 않아요."));
+      k.setAttribute("aria-label", "문자에 쓸 AI"); k.append(new Option("본편과 같은 AI", "")); for (const x of links) k.append(new Option(x.name, x.id)); k.value = conn; if (k.selectedIndex < 0) k.value = ""; k.addEventListener("change", () => { conn = k.value; send({ type: "sms_prefs", conn }); }); l.append(s, k); b.append(l); }
     c.append(button("", "", () => { menu = false; shown.set(who, t.items.length); send({ type: "sms_more", name: who, characterId: character() }); if (threads[who]) threads[who].busy = true; render(true); }, `Let ${label(who)} text first`));
     c.append(button("", "", () => { menu = false; peek(""); }, `See what ${label(who)} didn't send`));
     if (sure === "clear") c.append(button("bad", "", () => { send({ type: "sms_clear", name: who }); menu = false; sure = ""; render(); }, "Delete everything? Tap again to confirm"));
@@ -700,7 +703,7 @@ function setupSms(ctx, el) {
     openApp,
     message(m) {
       if (m?.type === "sms" && m.chatId === chat) {
-        threads = m.threads || {}; now = m.now || now; avatars = { ...avatars, ...(m.avatars || {}) }; en = m.en || en; call = m.call || call; prefs = m.prefs || prefs; if (who) who = keyOf(who);
+        threads = m.threads || {}; now = m.now || now; avatars = { ...avatars, ...(m.avatars || {}) }; en = m.en || en; call = m.call || call; prefs = m.prefs || prefs; if (Array.isArray(m.links)) links = m.links; if (typeof m.conn === "string") conn = m.conn; spent = m.spent || spent; if (who) who = keyOf(who);
         if (m.names) {
           names = m.names; loading = false;
           if (m.need) { error = "주요 인물을 불러오고 답장을 받으려면 허용이 한 번 필요해요."; needPermission = true; }

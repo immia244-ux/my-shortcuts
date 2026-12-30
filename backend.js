@@ -728,7 +728,7 @@ async function askReply(userId, chatId, name, t, photos, tease) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120000);
   try {
-    const res = await spindle.generate.quiet({
+    const res = await smsGen(userId, chatId, {
       userId, signal: controller.signal, parameters: { max_tokens: 4000 },
       messages: [
         { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. ${josa(name, "이", "가")} ${me}에게 휴대폰으로 보내는 문자만 쓴다.
@@ -759,7 +759,7 @@ async function askDrafts(userId, chatId, name, t, ghost) {
   const { me, messages, data, setting } = await scene(userId, chatId), at = t.items.indexOf(ghost), log = t.items.slice(Math.max(0, at - 60), at).filter((x) => !x.ghost).map((x) => logLine(x, name, me)).join("\n");
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 120000);
   try {
-    const res = await spindle.generate.quiet({ userId, signal: controller.signal, parameters: { max_tokens: 3000 }, messages: [
+    const res = await smsGen(userId, chatId, { userId, signal: controller.signal, parameters: { max_tokens: 3000 }, messages: [
       { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. ${josa(name, "이", "가")} ${me}에게 보내려고 쓰다가 결국 보내지 않은 문자 3개를 시간순으로 쓴다.
 - 보낸 문자에는 없는 진짜 마음이 새어 나온다. 왜 지웠는지 읽으면 알 수 있어야 한다. 너무 솔직해서, 유치해서, 질투로 보여서, 자존심 때문에.
 - ${name}의 성격과 말투대로 쓴다. 말이 많은 사람은 여러 번 고쳐 쓰고, 말이 없는 사람은 한두 단어를 쓰다 만다.
@@ -785,12 +785,20 @@ function smsError(e) {
 }
 // 문자 화면 설정: 휴대폰을 영어로 쓸지, 한국어 뜻을 늘 보일지
 const PREFS = "sms_prefs.json";
-const smsPrefs = (userId) => readNote(userId, PREFS, { en: true, ko: false }, (x) => ({ en: x?.en !== false, ko: x?.ko === true }));
+// 문자에 쓸 AI. 따로 고르지 않았으면 이름에 deepseek이 들어간 연결을 쓴다. ""는 본편과 같은 AI다
+const smsUse = new Map();
+async function smsLinks(userId) { try { return (await spindle.connections.list(userId)).map((c) => ({ id: String(c.id), name: String(c.name) })).slice(0, 60); } catch { return []; } }
+async function smsConn(userId, links) { const p = await smsPrefs(userId), all = links || await smsLinks(userId); if (typeof p.conn === "string") return !p.conn || !all.length || all.some((x) => x.id === p.conn) ? p.conn : ""; return (all.find((x) => /deepseek|딥시크/i.test(x.name) && /flash|플래시/i.test(x.name)) || all.find((x) => /deepseek|딥시크/i.test(x.name)))?.id || ""; }
+async function smsGen(userId, chatId, input) {
+  const conn = await smsConn(userId).catch(() => ""), res = await spindle.generate.quiet({ ...input, ...(conn ? { connection_id: conn } : {}) }), i = Number(res?.usage?.prompt_tokens) || 0, o = Number(res?.usage?.completion_tokens) || 0;
+  if (i || o) smsUse.set(`${userId}|${chatId}`, { i, o }); return res;
+}
+const smsPrefs = (userId) => readNote(userId, PREFS, { en: true, ko: false, conn: null }, (x) => ({ en: x?.en !== false, ko: x?.ko === true, conn: typeof x?.conn === "string" ? x.conn : null }));
 async function smsState(userId, chatId, extra = {}) {
   const data = await loadSms(userId, chatId);
   const threads = {};
   for (const [n, t] of Object.entries(data.threads)) threads[n] = { items: t.items.slice(-120), linked: t.linked === true, fresh: t.fresh === true, busy: busy.has(`${userId}:${chatId}:${n}`) };
-  spindle.sendToFrontend({ type: "sms", chatId, threads, now: data.now || null, avatars: data.avatars, en: data.en, call: data.call, prefs: await smsPrefs(userId), ...extra }, userId);
+  spindle.sendToFrontend({ type: "sms", chatId, threads, now: data.now || null, avatars: data.avatars, en: data.en, call: data.call, prefs: await smsPrefs(userId), spent: smsUse.get(`${userId}|${chatId}`) || null, ...(await smsLinks(userId).then(async (links) => ({ links, conn: await smsConn(userId, links) }))), ...extra }, userId);
 }
 async function handleSms(msg, userId, sessionId) {
   const chatId = String(msg.chatId || "");
@@ -799,6 +807,7 @@ async function handleSms(msg, userId, sessionId) {
   if (msg.type === "sms_prefs") {
     const p = { ...(await smsPrefs(userId)) };
     for (const k of ["en", "ko"]) if (typeof msg[k] === "boolean") p[k] = msg[k];
+    if (typeof msg.conn === "string") p.conn = msg.conn.slice(0, 200);
     await writeNote(userId, PREFS, p, p);
     return smsState(userId, chatId);
   }
