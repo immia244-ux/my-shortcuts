@@ -405,6 +405,7 @@ const KEEP = 200;
 const smsCache = new Map();
 const busy = new Set();
 const smsFile = (chatId) => `sms_${String(chatId).replace(/[^\w-]/g, "")}.json`;
+const picFile = (chatId, k) => `smspic_${String(chatId).replace(/[^\w-]/g, "")}_${String(k).replace(/[^\w-]/g, "")}.json`;
 const okName = (v) => String(v ?? "").replace(/[\n\r<>"`]/g, "").trim().slice(0, 20);
 async function loadSms(userId, chatId) {
   const key = `${userId}:${chatId}`;
@@ -412,7 +413,7 @@ async function loadSms(userId, chatId) {
   let raw = null;
   if (await spindle.userStorage.exists(smsFile(chatId), userId)) raw = JSON.parse(await spindle.userStorage.read(smsFile(chatId), userId));
   const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "", en: obj(raw?.en), call: obj(raw?.call), per: raw?.per && typeof raw.per.text === "string" ? raw.per : null };
+  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "", en: obj(raw?.en), call: obj(raw?.call), per: raw?.per && typeof raw.per.text === "string" ? raw.per : null, now: raw?.now && Number.isFinite(raw.now.m) ? raw.now : null };
   smsCache.set(key, data);
   return data;
 }
@@ -425,6 +426,60 @@ function push(t, item) {
   t.items.push({ id: id(), ...item });
   if (t.items.length > KEEP) t.items.splice(0, t.items.length - KEEP);
 }
+// ===== 이야기 속 시각: 휴대폰 상태창 첫 줄에서 읽는다 =====
+export function when(line) {
+  const p = String(line || "").split(/[ㅣ｜|]/).map((x) => x.trim()), day = p[0] || "";
+  for (const x of p.slice(0, 3)) {
+    const en = /(\d{1,2}):(\d{2})\s*([AP])\.?M/i.exec(x), ko = /(오전|오후|아침|낮|저녁|밤|새벽)\s*(\d{1,2})[:시]\s*(\d{2})?/.exec(x);
+    if (!en && !ko) continue;
+    let h = Number(en ? en[1] : ko[2]) % 12, m = Number((en ? en[2] : ko[3]) || 0);
+    if (en ? /p/i.test(en[3]) : /오후|낮|저녁|밤/.test(ko[1]) && !(ko[1] === "밤" && h === 0)) h += 12;
+    return { d: day === x ? "" : day.slice(0, 24), m: h * 60 + m };
+  }
+  return null;
+}
+export function storyTime(messages) {
+  for (const m of [...messages].reverse()) {
+    if (m.role !== "assistant") continue;
+    for (const f of [...String(m.content || "").matchAll(FENCE)].reverse()) if (/^\s*```\s*PHONE/i.test(f[0])) { const t = when(f[1].trim().split("\n")[0]); if (t) return t; }
+  }
+  return null;
+}
+// 문자를 주고받을 때마다 1분씩 가되, 이야기보다 15분 넘게 앞서지 않는다
+export function tick(t, now, step) {
+  if (!now) return {};
+  const last = [...t.items].reverse().find((x) => Number.isFinite(x.m));
+  if (!last || last.d !== now.d || last.m < now.m) return { d: now.d, m: now.m };
+  return { d: now.d, m: Math.max(last.m, Math.min(last.m + step, now.m + 15, 1439)) };
+}
+
+// ===== 반응, 사진, 쓰다 만 문자 =====
+const FEEL = { heart: "하트", up: "좋아요", down: "싫어요", haha: "하하", wow: "느낌표", q: "물음표" };
+const feelOf = (v) => Object.keys(FEEL).find((k) => FEEL[k] === v || k === v) || "";
+// 정규식에 넣어 둔 [[인물:사진]] 가운데 이 사람이 보낼 수 있는 사진
+export function album(rules, name) {
+  const out = {};
+  for (const x of rules || []) {
+    const m = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+)\)$/.exec(String(x.replace_string || "").trim());
+    if (!m || !same(m[1].trim(), name)) continue;
+    const f = /\[\\?\[[^:：\]]+[:：](?:\[ \]\*|\\s\*|\s)*([^\\\]\[]{1,20})\\?\]/.exec(String(x.find_regex || "")), tag = (f?.[1] || String(x.name || "").replace(m[1].trim(), "")).trim();
+    if (tag && !/프로필|기본/.test(tag) && !out[tag]) out[tag] = m[2];
+  }
+  return out;
+}
+async function albumOf(userId, chatId, name, characterId) {
+  try { return album(await spindle.regex_scripts.getActive({ target: "display", chatId, characterId: characterId || undefined, userId }), name); } catch { return {}; }
+}
+export function parseDrafts(raw) {
+  const out = [];
+  for (let line of String(raw || "").replace(/<think[\s\S]*?<\/think\w*>/gi, "").replace(/```\w*/g, "").split(/\r?\n/)) {
+    line = line.trim().replace(/^(?:[-•*]|\d+[.)])\s+/, ""); const p = line.split("||").map((x) => x.trim()); if (p.length < 2) continue;
+    const [how, text, ko] = p.length > 2 ? p : ["", p[0], p[1]], strip = (v) => String(v || "").replace(/^["“”]+|["“”]+$/g, "").slice(0, 300);
+    if (!text || /[가-힣]{4,}/.test(text) && !ko) continue; out.push({ how: how.replace(/[[\]()]/g, "").slice(0, 20), text: strip(text), ko: strip(ko) }); if (out.length >= 4) break;
+  }
+  return out;
+}
+
 const NAME_LINE = /^[ \t>*_]*([^\s|｜ㅣ"“*`\[\]:#][^|｜ㅣ"“\n`\[\]:]{0,19}?)[ \t*_]*[|｜ㅣ][ \t]*["“]/gm;
 const FENCE = /```[^\n]*\n([\s\S]*?)```/g;
 // 본편에서 등장인물 이름과, 휴대폰 상태창으로 온 문자를 찾는다
@@ -439,7 +494,7 @@ export function scan(messages, me, en, call) {
       if (!/^\s*```\s*PHONE/i.test(f[0])) continue;
       for (const x of f[1].matchAll(/^\s*(?:함께|With)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s/gm)) add(koName(en, x[1], call), 1);
       const s = /^\s*(?:문자|Text|Message)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s+([^\n]+)/m.exec(f[1]);
-      if (s && !/^(?:없음|None\b)/i.test(s[1])) { const from = koName(en, s[1], call); add(from, 1); texts.push({ name: okName(from), ...splitKo(s[2]) }); }
+      if (s && !/^(?:없음|None\b)/i.test(s[1])) { const from = koName(en, s[1], call); add(from, 1); texts.push({ name: okName(from), ...splitKo(s[2]), at: when(f[1].trim().split("\n")[0]) }); }
     }
   }
   return { names: [...count].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 14), texts };
@@ -552,6 +607,10 @@ export function parseReply(raw, name, en) {
     line = line.trim().replace(/^(?:[-•*]|\d+[.)])\s+/, "");
     line = line.replace(/^\*{0,2}([^:：|｜ㅣ*]{1,20})\*{0,2}\s*[:：|｜ㅣ](?!\|)\s*/, (all, n) => (n.trim() === name || /^(문자|답장|Text)$/.test(n.trim()) || n.trim() === en ? "" : all));
     if (!line || /^[-=*_\s]+$/.test(line)) continue;
+    const feel = /^[(\[（]\s*(?:반응|reaction)\s*[:：]\s*([^)\]）]+?)\s*[)\]）]$/i.exec(line);
+    if (feel) { const k = feelOf(feel[1].trim()); if (k && !out.some((x) => x.feel)) out.push({ feel: k }); continue; }
+    const shot = /^[(\[（]\s*(?:photo|사진)\s*[:：]\s*([^)\]）]+?)\s*[)\]）]\s*(?:\|\|\s*(?:[(\[（]\s*(?:photo|사진)\s*[:：]\s*)?([^)\]）]*))?/i.exec(line);
+    if (shot) { out.push({ pic: { tag: shot[1].trim().slice(0, 80) }, text: "", ko: (shot[2] || "").trim().slice(0, 120) }); if (out.length >= 5) break; continue; }
     if (/^[(\[（]?\s*(읽음|읽씹|seen|left on read)\s*[)\]）]?$/i.test(line)) { out.push({ seen: true }); break; }
     // 번역만 따로 다음 줄에 쓴 경우 앞 말풍선에 붙인다
     const only = /^[(（]([^()（）]*[가-힣][^()（）]*)[)）]$/.exec(line), last = out[out.length - 1];
@@ -577,7 +636,8 @@ export function recentScene(messages, me, max = 24000) {
   }
   return out.join("\n\n");
 }
-const logLine = (x, name, me) => (x.seen ? `(${josa(name, "이", "가")} 읽고 답하지 않음)` : `${x.me ? me : name}: ${x.text}${x.ko ? ` (${x.ko})` : ""}`);
+const picLine = (x) => (x.me ? `(사진을 보냄: ${x.pic.cap || "설명 없음"})` : `(사진을 보냄: ${x.ko || x.pic.tag})`);
+const logLine = (x, name, me) => (x.pic ? `${x.me ? me : name}: ${picLine(x)}${x.r ? ` [${x.me ? name : me}의 반응: ${FEEL[x.r]}]` : ""}` : x.seen ? `(${josa(name, "이", "가")} 읽고 답하지 않음)` : `${x.me ? me : name}: ${x.text}${x.ko ? ` (${x.ko})` : ""}${x.r ? ` [${x.me ? name : me}의 반응: ${FEEL[x.r]}]` : ""}`);
 const block = (n, extra) => ({ id: `sms-${n}`, name: n, content: "", role: "system", enabled: true, position: "pre_history", depth: 0, marker: null, isLocked: false, color: null, injectionTrigger: [], characterTagTrigger: [], group: null, categoryMode: null, ...extra });
 // 내 이름과 카드 내용을 읽는다. "문자 답장" 권한(generation)만 있으면 된다.
 const ME = /<sms_me>([\s\S]*?)<\/sms_me>\s*/;
@@ -636,7 +696,7 @@ export function isBye(text) {
     || /(?:잘\s?자|굿나잇|굿밤|안녕|바이|이따\s?(?:봐|보자)|나중에\s?(?:봐|보자|얘기)|내일\s?(?:봐|보자)|또\s?연락|나\s?(?:간다|갈게|잘게|잔다)|끊을게|들어갈게)[\s.!~ㅋㅎ]*$/.test(t)
     || /^(?:ok(?:ay)?|k+|kk|bet|cool|sure|fine|alright|aight|got it|will do|ㅇㅋ+|ㅇㅇ|오케이|알겠어|알았어|그래)[\s.!~]*$/.test(t);
 }
-async function askReply(userId, chatId, name, t) {
+async function scene(userId, chatId) {
   const [{ me, text: read }, messages] = await Promise.all([
     readCard(userId, chatId, [
       block("char", { marker: "char_description" }), block("lore", { marker: "world_info_before" }), block("memory", { content: "{{loomSummary}}\n{{memories}}" }),
@@ -647,10 +707,15 @@ async function askReply(userId, chatId, name, t) {
   const note = noteBlock(await chatNote(userId, chatId).catch(() => ""));
   const data = await loadSms(userId, chatId), [story, base = ""] = read.split(SPLIT), mine = (await personaNow(userId, chatId, data, base, me)).text;
   const setting = `${mine ? `[${me}]\n${mine}\n\n` : ""}${story.trim()}`.slice(0, 24000) + (note ? `\n\n${note}` : "");
+  return { me, messages, data, setting };
+}
+async function askReply(userId, chatId, name, t, photos, tease) {
+  const { me, messages, data, setting } = await scene(userId, chatId), real = t.items.filter((x) => !x.ghost);
+  t = { ...t, items: real };
   let cut = t.items.length;
   while (cut > 0 && t.items[cut - 1].me) cut--;
   const log = t.items.slice(Math.max(0, cut - 120), cut).map((x) => logLine(x, name, me)).join("\n");
-  const now = t.items.slice(cut).map((x) => x.text).join("\n");
+  const now = t.items.slice(cut).map((x) => (x.pic ? picLine(x) : x.text)).join("\n");
   // 몇 번이나 주고받았는지 세고, 인사가 나오면 거기서 끝낸다
   const bye = isBye(now), theirs = [];
   for (let i = cut - 1; i >= 0 && !t.items[i].me; i--) theirs.unshift(t.items[i]);
@@ -659,6 +724,7 @@ async function askReply(userId, chatId, name, t) {
   for (let i = t.items.length - 1; i >= 0; i--) { const x = t.items[i]; if (x.seen || (i < cut && x.text && isBye(x.text) && !/^(?:ok|k|bet|cool|sure|fine|alright)/i.test(x.text))) break; if (x.me && (i === 0 || !t.items[i - 1].me)) turns++; }
   const pace = bye ? `\n[이번 문자]\n${josa(me, "이", "가")} 대화를 마치려 한다. 짧은 인사 한 줄로 끝낸다. 질문, 새 이야기, 새 약속, 붙잡는 말, 놀리는 말을 덧붙이지 않는다.`
     : turns >= 7 ? `\n[이번 문자]\n꽤 오래 주고받았다. 새 화제를 꺼내지 않고 하던 이야기를 매듭짓는다. 할 말이 남지 않았으면 ${josa(name, "이", "가")} 먼저 훈련, 수업, 잠 같은 실제 사정으로 짧게 인사하고 끝낸다.` : "";
+  const caught = tease?.length ? `\n[들킴]\n${josa(name, "은", "는")} 방금 문자를 쓰다가 지웠다. 지운 글: ${tease.map((x) => `"${x.text.replace(/~~/g, "")}"`).join(", ")}\n${josa(me, "은", "는")} 쓰는 중 표시가 떴다 사라진 것만 봤고 내용은 모른다. ${josa(name, "은", "는")} 내용을 그대로 털어놓지 않고, 자기 성격대로 둘러대거나 발뺌하거나 말을 돌린다.` : "", shots = Object.keys(photos || {});
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120000);
   try {
@@ -676,14 +742,38 @@ async function askReply(userId, chatId, name, t) {
 [형식]
 말풍선 하나를 한 줄에 쓴다. 보통 1~3줄, 많아도 4줄. 줄마다 이렇게 쓴다.
 영어 문자 || 자연스러운 한국어 반말 뜻
-사진을 보낼 때는 [photo: 짧은 설명] || [사진: 짧은 설명] 이라고 쓴다. ${josa(name, "이", "가")} 정말 답하지 않을 상황이면 (읽음) 한 줄만 쓴다.
-이름표, 지문, 설명, 따옴표, 상태창은 쓰지 않는다.${pace}` },
+사진은 정말 보낼 만한 순간에만 한 장 보낸다. [photo: 짧은 영어 설명] || [사진: 짧은 한국어 설명] 이라고 한 줄로 쓴다.${shots.length ? ` 셀카나 자기 모습이면 설명 자리에 이 가운데 상황에 맞는 것을 그대로 쓴다: ${shots.join(", ")}.` : ""}
+말 대신 반응만 남기고 싶으면 [반응: 하트]처럼 한 줄 쓴다. 하트, 좋아요, 싫어요, 하하, 느낌표, 물음표 중에서 고른다. 글과 같이 써도 되고 반응 하나로 끝내도 된다. 자주 쓰지 않는다.
+${josa(name, "이", "가")} 정말 답하지 않을 상황이면 (읽음) 한 줄만 쓴다.
+이름표, 지문, 설명, 따옴표, 상태창은 쓰지 않는다.${pace}${caught}` },
         { role: "user", content: `[최근 장면]\n${recentScene(messages, me) || "(아직 없음)"}\n\n[지금까지 ${josa(name, "과", "와")} 나눈 문자]\n${log || "(처음 보내는 문자)"}\n\n${now ? `[방금 ${josa(me, "이", "가")} 보낸 문자]\n${now}` : `[상황]\n${josa(name, "이", "가")} 먼저 문자를 보낸다. 앞의 문자를 되풀이하지 않는다.`}\n\n${name}의 문자만 쓴다.` },
       ],
     });
     const items = parseReply(res?.content, name, data.en[name]);
     if (!items.length) throw new Error("답장이 비어 있어요. 다시 받기를 눌러 주세요.");
     return bye ? items.slice(0, 1) : items;
+  } finally { clearTimeout(timer); }
+}
+// 쓰다가 보내지 않은 문자. ‘쓰는 중’을 눌렀을 때만 한 번 부르고, 본편에는 전하지 않는다
+async function askDrafts(userId, chatId, name, t, ghost) {
+  const { me, messages, data, setting } = await scene(userId, chatId), at = t.items.indexOf(ghost), log = t.items.slice(Math.max(0, at - 60), at).filter((x) => !x.ghost).map((x) => logLine(x, name, me)).join("\n");
+  const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 120000);
+  try {
+    const res = await spindle.generate.quiet({ userId, signal: controller.signal, parameters: { max_tokens: 3000 }, messages: [
+      { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. ${josa(name, "이", "가")} ${me}에게 보내려고 쓰다가 결국 보내지 않은 문자 3개를 시간순으로 쓴다.
+- 보낸 문자에는 없는 진짜 마음이 새어 나온다. 왜 지웠는지 읽으면 알 수 있어야 한다. 너무 솔직해서, 유치해서, 질투로 보여서, 자존심 때문에.
+- ${name}의 성격과 말투대로 쓴다. 말이 많은 사람은 여러 번 고쳐 쓰고, 말이 없는 사람은 한두 단어를 쓰다 만다.
+- 지금 두 사람의 사이보다 앞서가지 않는다. 막 만난 사이면 관심이나 궁금함까지, 가까운 사이면 더 깊은 마음까지 쓴다. 수위는 설렘과 속마음 정도로 둔다.
+- 셋은 서로 달라야 한다. 하나쯤은 웃기게 쓴다. [최근 장면]과 [나눈 문자]에 실제로 있던 일을 쓴다. 이미 보낸 문자를 다시 쓰지 않는다.
+[형식]
+한 줄에 하나씩, 이렇게 쓴다. 지웠다가 고친 부분은 ~~이렇게~~ 감싸고 이어서 다시 쓴다.
+어떻게 됐는지(한국어 열 글자 안팎) || 영어 문자 || 자연스러운 한국어 반말 뜻
+예: 4번 고쳐 씀 || only if ~~you come too~~ you say please || ~~너도 오면~~ 부탁하면 갈게
+예: 3초 만에 지움 || ~~ok that was kinda cute~~ || ~~방금 좀 귀여웠다~~
+이름표, 지문, 설명은 쓰지 않는다.` },
+      { role: "user", content: `[최근 장면]\n${recentScene(messages, me) || "(아직 없음)"}\n\n[지금까지 ${josa(name, "과", "와")} 나눈 문자]\n${log || "(아직 없음)"}\n\n${josa(name, "이", "가")} 보내지 않은 문자 3개만 쓴다.` } ] });
+    const got = parseDrafts(res?.content); if (!got.length) throw new Error("훔쳐보지 못했어요. 한 번 더 눌러 주세요.");
+    return got.map((x, i) => ({ ...x, ...(Number.isFinite(ghost.m) ? { m: Math.min(1439, ghost.m + i) } : {}) }));
   } finally { clearTimeout(timer); }
 }
 function smsError(e) {
@@ -699,8 +789,8 @@ const smsPrefs = (userId) => readNote(userId, PREFS, { en: true, ko: false }, (x
 async function smsState(userId, chatId, extra = {}) {
   const data = await loadSms(userId, chatId);
   const threads = {};
-  for (const [n, t] of Object.entries(data.threads)) threads[n] = { items: t.items.slice(-120), linked: t.linked === true, busy: busy.has(`${userId}:${chatId}:${n}`) };
-  spindle.sendToFrontend({ type: "sms", chatId, threads, avatars: data.avatars, en: data.en, call: data.call, prefs: await smsPrefs(userId), ...extra }, userId);
+  for (const [n, t] of Object.entries(data.threads)) threads[n] = { items: t.items.slice(-120), linked: t.linked === true, fresh: t.fresh === true, busy: busy.has(`${userId}:${chatId}:${n}`) };
+  spindle.sendToFrontend({ type: "sms", chatId, threads, now: data.now || null, avatars: data.avatars, en: data.en, call: data.call, prefs: await smsPrefs(userId), ...extra }, userId);
 }
 async function handleSms(msg, userId, sessionId) {
   const chatId = String(msg.chatId || "");
@@ -746,12 +836,12 @@ async function handleSms(msg, userId, sessionId) {
     for (const n of cast(card)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
     for (const n of family(mine)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
     let changed = data.me !== me || learned || merged || live.changed;
-    data.me = me;
+    data.me = me; data.now = storyTime(messages);
     for (const x of found.texts) {
       if (!x.text || !x.name) continue;
       const t = thread(data, x.name);
       if (t.seenMain?.includes(x.text)) continue;
-      push(t, { text: x.text, ko: x.ko, main: true });
+      push(t, { text: x.text, ko: x.ko, main: true, ...(x.at || {}) }); t.fresh = true;
       t.seenMain = [...(t.seenMain || []), x.text].slice(-60);
       changed = true;
     }
@@ -783,26 +873,57 @@ async function handleSms(msg, userId, sessionId) {
   const key = `${userId}:${chatId}:${name}`;
   const t = thread(data, name);
   if (msg.type === "sms_link") t.linked = msg.on === true;
-  else if (msg.type === "sms_clear") { if (busy.has(key)) return; t.items = []; }
+  else if (msg.type === "sms_clear") { if (busy.has(key)) return; for (const x of t.items) if (x.me && x.pic?.id) await dropPic(userId, chatId, x.pic.id); t.items = []; }
   else if (msg.type === "sms_remove") { if (busy.has(key)) return; delete data.threads[name]; }
-  else if (msg.type === "sms_del") t.items = t.items.filter((x) => x.id !== msg.id);
+  else if (msg.type === "sms_del") { const x = t.items.find((v) => v.id === msg.id); if (x?.me && x.pic?.id) await dropPic(userId, chatId, x.pic.id); t.items = t.items.filter((v) => v.id !== msg.id); }
+  else if (msg.type === "sms_read") { if (!t.fresh) return; t.fresh = false; }
+  else if (msg.type === "sms_react") { const x = t.items.find((v) => v.id === msg.id && !v.me && !v.ghost), k = feelOf(msg.r); if (!x) return; if (!k || x.r === k) delete x.r; else x.r = k; }
+  else if (msg.type === "sms_pic") {
+    let src = ""; const k = String(msg.key || "");
+    if (msg.id) { try { src = JSON.parse(await spindle.userStorage.read(picFile(chatId, msg.id), userId))?.src || ""; } catch { /* 지워진 사진 */ } }
+    else if (msg.tag) src = (await albumOf(userId, chatId, name, msg.characterId))[msg.tag] || "";
+    return spindle.sendToFrontend({ type: "sms_pic", chatId, key: k, src }, userId, sessionId ? { frontendSessionId: sessionId } : undefined);
+  }
+  else if (msg.type === "sms_peek") {
+    let g = t.items.find((x) => x.id === msg.id && x.ghost), made = false;
+    if (!g) { if (busy.has(key)) return; push(t, { ghost: true, ...tick(t, data.now, 0) }); g = t.items[t.items.length - 1]; made = true; }
+    if (!g.drafts) {
+      const k = `${key}:peek`; if (busy.has(k)) return; busy.add(k);
+      try { g.drafts = await askDrafts(userId, chatId, name, t, g); }
+      catch (e) { if (made) t.items = t.items.filter((x) => x !== g); console.warn("[내 단축어] 훔쳐보기 실패", e); return spindle.sendToFrontend({ type: "sms_peek", chatId, name, id: g.id, asked: msg.id || "", message: smsError(e) }, userId); }
+      finally { busy.delete(k); }
+    }
+    await saveSms(userId, chatId, data); await smsState(userId, chatId);
+    return spindle.sendToFrontend({ type: "sms_peek", chatId, name, id: g.id, asked: msg.id || "" }, userId);
+  }
   else if (msg.type === "sms_send" || msg.type === "sms_again" || msg.type === "sms_more") {
     if (busy.has(key)) return;
     busy.add(key);
-    const before = [...t.items];
+    const before = t.items.map((x) => ({ ...x })); let tease = null;
     try {
       if (msg.type === "sms_send") {
-        const text = String(msg.text || "").trim().slice(0, 1000);
-        if (!text) return;
-        push(t, { me: true, text });
+        const text = String(msg.text || "").trim().slice(0, 1000), photo = typeof msg.photo === "string" && msg.photo.length < 900000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(msg.photo) ? msg.photo : "";
+        if (!text && !photo) return;
+        const at = tick(t, data.now, 1); if (msg.tease) { const g = t.items.find((x) => x.id === msg.tease && x.drafts); if (g) tease = g.drafts; }
+        if (photo) { const pid = id(); await spindle.userStorage.setJson(picFile(chatId, pid), { src: photo }, { userId }); push(t, { me: true, text: "", pic: { id: pid, cap: String(msg.cap || "").trim().slice(0, 200) }, ...at }); }
+        if (text) push(t, { me: true, text, ...at });
       } else if (msg.type === "sms_again") {
         while (t.items.length && !t.items[t.items.length - 1].me && !t.items[t.items.length - 1].main) t.items.pop();
+        for (let i = t.items.length - 1; i >= 0 && t.items[i].me; i--) delete t.items[i].r;
       }
       await saveSms(userId, chatId, data);
       await smsState(userId, chatId);
       try {
-        const got = await askReply(userId, chatId, name, t);
-        if (data.threads[name] === t) for (const x of got) push(t, x);
+        const photos = await albumOf(userId, chatId, name, msg.characterId), got = await askReply(userId, chatId, name, t, photos, tease);
+        if (data.threads[name] === t) {
+          const at = tick(t, data.now, 1), feel = got.find((x) => x.feel);
+          if (feel) for (let i = t.items.length - 1; i >= 0; i--) if (t.items[i].me) { t.items[i].r = feel.feel; break; }
+          for (const x of got) if (!x.feel) push(t, { ...(x.pic ? { ...x, pic: { tag: x.pic.tag, ...(photos[x.pic.tag] ? { have: true } : {}) } } : x), ...at });
+          // 가끔은 보내고 나서 더 쓰다가 지운다. 무엇을 썼는지는 눌러 볼 때 정해진다
+          const left = got.some((x) => x.seen), near = t.items.slice(-9).some((x) => x.ghost);
+          if (!near && !tease && Math.random() < (left ? 0.6 : 0.3)) push(t, { ghost: true, ...at });
+          t.fresh = true;
+        }
       } catch (e) {
         if (msg.type === "sms_again") t.items = before; // 실패하면 원래 답장을 되살린다
         console.warn("[내 단축어] 문자 답장 실패", e);
@@ -813,12 +934,13 @@ async function handleSms(msg, userId, sessionId) {
   await saveSms(userId, chatId, data);
   await smsState(userId, chatId);
 }
+async function dropPic(userId, chatId, k) { try { await spindle.userStorage.delete(picFile(chatId, k), userId); } catch { /* 이미 없으면 넘어간다 */ } }
 // "본편에 알리기"를 켠 문자만 본편 프롬프트에 붙인다
 export function smsNote(data, me) {
   const parts = [];
   for (const [name, t] of Object.entries(data.threads)) {
-    if (!t.linked || !t.items.some((x) => !x.main)) continue;
-    parts.push(`<${josa(name, "과", "와")} 나눈 문자>\n${t.items.slice(-60).map((x) => logLine(x, name, me)).join("\n")}`);
+    if (!t.linked || !t.items.some((x) => !x.main && !x.ghost)) continue;
+    parts.push(`<${josa(name, "과", "와")} 나눈 문자>\n${t.items.filter((x) => !x.ghost).slice(-60).map((x) => logLine(x, name, me)).join("\n")}`);
   }
   if (!parts.length) return "";
   return `[휴대폰 문자 기록]\n${josa(me, "이", "가")} 본편 장면 밖에서 실제로 주고받은 문자다. 문자를 나눈 사람은 내용을 기억하고 말과 행동에 자연스럽게 반영한다. 다른 사람은 직접 듣거나 화면을 보기 전까지 모른다. 문자를 그대로 옮겨 적거나 요약하지 않는다. 문자에서 정한 약속과 이미 나눈 이야기를 처음 듣는 척하지 않고, 인사로 끝난 문자를 상태창에서 다시 이어 가지 않는다.\n\n${parts.join("\n\n")}`;

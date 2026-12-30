@@ -129,6 +129,7 @@ html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9
 html[data-theme-mode="dark"] .tx .sms-acts button{color:#4b9bff}
 html[data-theme-mode="dark"] .tx .sms-acts .bad{color:#ff7a88}
 .tx .sms-in{position:relative;padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:0}
+.tx .sms-in{align-items:flex-end}
 .tx .sms-in textarea{height:40px;padding:9px 46px 9px 15px;border-radius:21px;background:transparent;font-size:max(13px,calc(15px*var(--msc-k,1)))!important;line-height:20px}
 .sms.tx[data-kb] .sms-in,.sms.tx[data-kb] .sms-add{padding-bottom:10px}
 .sms.tx[data-kb] .sms-in .go{bottom:10px}
@@ -138,6 +139,46 @@ html[data-theme-mode="dark"] .tx .sms-acts .bad{color:#ff7a88}
 .tx .sms-in .go::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--p)}
 .tx .sms-in .go svg{position:relative;width:18px;height:18px;stroke-width:2.7}
 .tx .sms-in .go:disabled{display:none}
+/* 시각, 반응, 사진, 쓰다 만 문자 */
+.tx-day{align-self:center;padding:4px 0 10px;font-size:11.5px;color:var(--m)}.tx-day b{font-weight:650}
+.tx .sms-log>.tx-day:first-child{margin-top:auto}
+.tx .sms-b,.tx-pic{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.tx .fl{margin-top:17px}
+.tx-tap{position:absolute;top:-17px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--o);box-shadow:0 0 0 2px var(--b);color:var(--m);font-size:14px;line-height:1;z-index:2}
+.tx-tap.r{right:-15px;background:var(--p);color:#fff}.tx-tap.l{left:-15px}
+.tx-tap b,.tx-rx b{font:800 8.5px/1 system-ui,sans-serif;text-align:center}.tx-tap b.w,.tx-rx b.w{font-size:15px}
+.tx-tap svg,.tx-rx svg{width:16px;height:16px;fill:#ff8fb0;stroke:none}
+.tx-pic{position:relative;align-self:flex-start;max-width:62%;padding:0;border:0;border-radius:19px;background:var(--o);cursor:pointer;margin-bottom:3px}
+.tx-pic.me{align-self:flex-end}.tx-pic.end{margin-bottom:9px}
+.tx-pic img{display:block;width:176px;max-width:100%;max-height:235px;border-radius:19px;object-fit:cover;object-position:50% 20%}
+.tx-pic .no{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;width:176px;max-width:100%;min-height:132px;padding:16px;text-align:center;font-size:13px;line-height:1.4;color:var(--m)}
+.tx-pic .no svg,.tx-cam svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tx-cap{align-self:flex-end;margin:-4px 6px 8px;font-size:12px;color:var(--m)}
+.tx .tx-gh{display:flex;align-items:center;gap:8px;align-self:flex-start;margin:4px 0 8px;padding:0;border:0;background:none;cursor:pointer;color:var(--p);font-size:12.5px;font-weight:600}
+.tx-gh .sms-dots{margin:0!important}.tx-gh.old .sms-dots{padding:8px 10px!important;border-radius:14px}.tx-gh.old .sms-dots i{width:5px;height:5px;animation:none}
+.tx .tx-cam{flex:none;display:grid;place-items:center;width:38px;height:38px;margin-bottom:1px;padding:0;border:0;border-radius:50%;background:var(--o);color:var(--m);cursor:pointer}.tx-cam svg{width:20px;height:20px}
+.tx-dim{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.38)}
+.tx-pop{position:absolute;z-index:6;left:14px;right:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;pointer-events:none}.tx-pop>*{pointer-events:auto}.tx-pop.me{align-items:flex-end}
+.tx-rx{display:flex;gap:2px;padding:5px 6px;border-radius:26px;background:var(--b);box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.tx .tx-rx button{display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;background:none;color:var(--m);font-size:20px;line-height:1;cursor:pointer}.tx-rx svg{width:22px;height:22px}.tx-rx b{font-size:11px}.tx-rx b.w{font-size:20px}.tx .tx-rx [aria-pressed=true]{background:var(--p);color:#fff}
+html[data-theme-mode="dark"] .tx-rx,html[data-theme-mode="dark"] .tx-mn{background:#2c2c30}html[data-theme-mode="dark"] .tx-sheet{background:#17171a}html[data-theme-mode="dark"] .tx-mn .bad{color:#ff7a88}
+.tx-pop .sms-b{zoom:var(--msc-k,1)}
+.tx-pop .sms-b,.tx-pop .tx-pic{margin:0!important;max-height:240px;overflow:hidden;align-self:inherit}
+.tx-mn{width:212px;border-radius:15px;overflow:hidden;background:var(--b);box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.tx .tx-mn button{display:block;width:100%;min-height:43px;padding:9px 16px;border:0;border-top:1px solid var(--l);background:none;text-align:left;font-size:14px;cursor:pointer}.tx .tx-mn button:first-child{border-top:0}.tx .tx-mn .bad{color:#d3283c}
+.tx-sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;overscroll-behavior:contain;padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:var(--b)}
+.tx-sheet u{display:block;width:38px;height:5px;margin:0 auto 12px;border-radius:3px;background:var(--l)}
+.tx-sheet h3{margin:0;font-size:16.5px;font-weight:700}.tx-sheet>p{margin:2px 0 12px;font-size:12.5px;color:var(--m)}
+.tx-dr{margin-bottom:8px;padding:12px 15px;border-radius:18px;background:var(--f)}
+.tx-dr small{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px;font-size:11.5px;color:var(--m)}.tx-dr p{margin:0;font-size:15px;line-height:1.42}.tx-dr span{display:block;margin-top:3px;font-size:12.5px;line-height:1.45;color:var(--m)}.tx-dr s{opacity:.62;text-decoration-color:#e0405c}
+.tx-two{display:flex;gap:9px;margin-top:14px}.tx .tx-two button{flex:1;min-height:44px;padding:6px 10px;border:0;border-radius:22px;background:var(--o);font-size:14px;font-weight:600;cursor:pointer}.tx .tx-two .main{background:var(--p);color:#fff}.tx .tx-two button:disabled{opacity:.5}
+.tx-sheet .sms-dots{width:max-content;margin:14px auto 22px}
+.tx-sheet .shot{display:block;max-width:100%;max-height:min(38vh,300px);margin:4px auto 12px;border-radius:16px}
+.tx .tx-sheet input{display:block;width:100%;height:44px;padding:0 16px;border:1px solid var(--l);border-radius:22px;outline:0;background:var(--b);font-size:14px!important}
+.tx-full{position:absolute;z-index:7;inset:0;display:grid;place-items:center;padding:0;border:0;background:rgba(0,0,0,.92);cursor:pointer}.tx-full img{max-width:100%;max-height:100%;object-fit:contain}
+.tx .sms-row{position:relative;padding-left:22px}.tx .sms-row .nw{position:absolute;left:8px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:var(--p)}
+.tx .sms-row b{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.tx .sms-row time{flex:none;font-size:12px;font-weight:400;color:var(--m)}
+.tx .sms-row .sms-dots{display:inline-flex;margin:3px 0 0;padding:7px 10px;border-radius:13px}.tx .sms-row .sms-dots i{width:6px;height:6px}
 .tx-h{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:8px 6px 0}
 .tx-h .sms-ib{color:var(--p)}
 .tx h2.big{flex:none;margin:0;padding:0 18px 8px;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
@@ -364,15 +405,22 @@ const ICON = {
   note: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v12l-6 6H5zM13 21v-6h6M9 8h6M9 12h3"/></svg>',
   chat: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.500-2.500h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.200" r="3.500"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20z"/></svg>',
   up: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
 };
 // 받침에 맞는 조사
 const josa = (n, a, b) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return n + (c >= 0 && c < 11172 ? (c % 28 ? a : b) : b); };
+// 이야기 속 시각
+const clock = (m) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m >= 720 ? "PM" : "AM"}`;
+const FEEL = [["heart", "Love"], ["up", "Like"], ["down", "Dislike"], ["haha", "Laugh"], ["wow", "Emphasize"], ["q", "Question"]];
+const feelIcon = { heart: ICON.heart, up: "👍", down: "👎", haha: "<b>HA<br>HA</b>", wow: '<b class="w">!!</b>', q: '<b class="w">?</b>' };
 // 휴대폰 문자 화면
 function setupSms(ctx, el) {
   const composer = ctx.composer;
-  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false, en = {}, call = {}, prefs = { en: true, ko: false };
-  const drafts = new Map();
+  let chat = null, names = [], threads = {}, avatars = {}, open = false, who = null, error = "", needPermission = false, needPhotos = false, menu = false, sure = "", picked = null, adding = "", loading = false, en = {}, call = {}, prefs = { en: true, ko: false }, now = null;
+  let sheet = null, tease = "", waitPeek = "";
+  const drafts = new Map(), pics = new Map(), asking = new Set(), shown = new Map(); let step = 0;
   const root = el("div", "sms tx");
   root.hidden = true;
   root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "Messages");
@@ -419,18 +467,16 @@ function setupSms(ctx, el) {
   function openApp(name) {
     const id = composer.getState().chatId;
     if (!id) return;
-    if (chat !== id) { threads = {}; names = []; avatars = {}; en = {}; call = {}; }
+    if (chat !== id) { threads = {}; names = []; avatars = {}; en = {}; call = {}; pics.clear(); asking.clear(); now = null; }
+    shown.clear(); sheet = null; tease = "";
     chat = id; open = true; who = keyOf(name) || null; error = ""; menu = false; picked = null; sure = ""; loading = true;
     root.hidden = false;
     needPhotos = false;
     ask();
     render(true);
   }
-  function ask() {
-    let characterId = "";
-    try { const c = ctx.getActiveChat(); if (c.chatId === chat) characterId = c.characterId || ""; } catch { /* 없어도 된다 */ }
-    send({ type: "sms_open", characterId });
-  }
+  const character = () => { try { const c = ctx.getActiveChat(); return c.chatId === chat ? c.characterId || "" : ""; } catch { return ""; } };
+  function ask() { send({ type: "sms_open", characterId: character() }); }
   // 정규식의 캐릭터 사진을 작은 프로필로 줄여 저장한다
   function takePhotos(map, id) {
     for (const [n, src] of Object.entries(map)) {
@@ -444,10 +490,10 @@ function setupSms(ctx, el) {
       img.src = src.startsWith("data:") ? src : `/api/v1/images/remote?url=${encodeURIComponent(src)}`;
     }
   }
-  function closeApp() { open = false; root.hidden = true; root.replaceChildren(); }
+  function closeApp() { open = false; clearTimeout(step); sheet = null; root.hidden = true; root.replaceChildren(); }
   const contacts = () => [...new Set([...Object.keys(threads).sort((a, b) => stamp(b) - stamp(a)), ...names.filter((n) => !Object.keys(threads).some((t) => same(t, n)))])];
   const stamp = (n) => { const i = threads[n]?.items; return i?.length ? parseInt(i[i.length - 1].id.slice(0, 8), 36) || 0 : 0; };
-  const show = (x) => (x.seen ? "Read" : x.text);
+  const show = (x) => (x.seen ? "Read" : x.pic ? (x.me ? "You sent a photo" : "Photo") : x.text);
   const svg = (name, tag = "span", cls = "") => { const s = el(tag, cls); s.innerHTML = ICON[name]; return s.firstElementChild; };
 
   // 대화 화면 위쪽: 뒤로, 사진과 이름(누르면 설정), 닫기
@@ -476,9 +522,11 @@ function setupSms(ctx, el) {
   function listView() {
     const list = el("div", "sms-list");
     for (const n of contacts()) {
-      const row = button("sms-row", "", () => { who = n; error = ""; picked = null; menu = false; if (!threads[n]) send({ type: "sms_add", name: n }); render(true); });
-      const t = threads[n]?.items, last = t?.[t.length - 1], box = el("div");
-      box.append(el("b", "", label(n)), el("small", "", last ? show(last) : "No messages yet"));
+      const row = button("sms-row", "", () => { who = n; error = ""; picked = null; menu = false; shown.delete(n); if (!threads[n]) send({ type: "sms_add", name: n }); render(true); });
+      const t = threads[n]?.items || [], end = t[t.length - 1], last = [...t].reverse().find((x) => !x.ghost), box = el("div"), title = el("b", "", label(n)), timed = [...t].reverse().find((x) => Number.isFinite(x.m));
+      if (timed) title.append(el("time", "", now && timed.d !== now.d ? timed.d : clock(timed.m)));
+      box.append(title); if (threads[n]?.busy || (end?.ghost && !end.drafts)) { box.append(dots()); } else box.append(el("small", "", last ? show(last) : "No messages yet"));
+      if (threads[n]?.fresh) { const d = el("span", "nw"); d.setAttribute("aria-label", "New message"); row.append(d); }
       row.append(avatar(n), box, svg("next")); list.append(row);
     }
     if (needPhotos && !error) {
@@ -505,7 +553,8 @@ function setupSms(ctx, el) {
     a.append(toggle("Remember in the story", t.linked ? `${label(who)} knows about these texts in the main story.` : "These texts stay out of the main story.", t.linked, (v) => { t.linked = v; send({ type: "sms_link", name: who, on: v }); render(); }));
     b.append(toggle("Show Korean", "한국어 뜻을 말풍선 아래에 늘 보여 줘요. 꺼져 있어도 말풍선을 누르면 보여요.", prefs.ko, (v) => { prefs = { ...prefs, ko: v }; send({ type: "sms_prefs", ko: v }); render(); }),
       toggle("Phone in English", "답장 끝에 나오는 휴대폰 화면을 영어로 써요. 다음 답장부터 바뀌어요.", prefs.en, (v) => { prefs = { ...prefs, en: v }; send({ type: "sms_prefs", en: v }); render(); }));
-    c.append(button("", "", () => { menu = false; send({ type: "sms_more", name: who }); if (threads[who]) threads[who].busy = true; render(true); }, `Let ${label(who)} text first`));
+    c.append(button("", "", () => { menu = false; shown.set(who, t.items.length); send({ type: "sms_more", name: who, characterId: character() }); if (threads[who]) threads[who].busy = true; render(true); }, `Let ${label(who)} text first`));
+    c.append(button("", "", () => { menu = false; peek(""); }, `See what ${label(who)} didn't send`));
     if (sure === "clear") c.append(button("bad", "", () => { send({ type: "sms_clear", name: who }); menu = false; sure = ""; render(); }, "Delete everything? Tap again to confirm"));
     else if (t.items.length) c.append(button("bad", "", () => { sure = "clear"; render(); }, "Delete conversation"));
     page.append(a, b, c); return page;
@@ -515,19 +564,28 @@ function setupSms(ctx, el) {
     if (menu) return [top(), ...(error ? [errorBar()] : []), infoView(t)];
     const parts = [top()];
     const log = el("div", "sms-log"); log.setAttribute("aria-live", "polite");
-    if (!t.items.length && !t.busy) log.append(el("p", "sms-note", `Say hi to ${label(who)}`));
-    t.items.forEach((x, i) => {
-      if (x.seen) { log.append(el("span", "sms-seen", "Read")); return; }
-      const next = t.items[i + 1], end = !next || next.seen || !!next.me !== !!x.me, on = picked === x.id;
-      const b = button(`sms-b${x.me ? " me" : ""}${end ? " end" : ""}`, "", () => { picked = on ? null : x.id; render(); });
-      b.append(document.createTextNode(x.text)); log.append(b);
-      if (x.ko && (prefs.ko || on)) log.append(el("div", `tx-ko${x.me ? " r" : ""}`, x.ko));
-      if (on) { const a = el("div", `sms-acts${x.me ? " r" : ""}`); a.append(button("bad", "", () => { picked = null; send({ type: "sms_del", name: who, id: x.id }); render(); }, "Delete")); log.append(a); }
+    if (t.fresh) { t.fresh = false; send({ type: "sms_read", name: who }); }
+    // 새로 온 말풍선은 진짜 문자처럼 하나씩 나온다
+    const all = t.items, count = shown.has(who) ? Math.min(all.length, shown.get(who)) : all.length, items = all.slice(0, count), coming = count < all.length;
+    if (!items.length && !t.busy) log.append(el("p", "sms-note", `Say hi to ${label(who)}`));
+    const mine = items.findLastIndex((x) => x.me); let before = null;
+    items.forEach((x, i) => {
+      if (Number.isFinite(x.m)) { if (!before || before.d !== x.d || x.m - before.m >= 30) { const p = el("p", "tx-day"); p.append(el("b", "", !x.d || x.d === now?.d ? "Today" : x.d), document.createTextNode(` ${clock(x.m)}`)); log.append(p); } before = x; }
+      if (x.ghost) { log.append(ghost(x, i === all.length - 1)); return; }
+      if (x.seen) return;
+      const next = items.slice(i + 1).find((v) => !v.seen), end = !next || next.ghost || !!next.me !== !!x.me, on = picked === x.id;
+      const b = bubble(x, end); let held = false;
+      b.addEventListener("click", () => { if (held) { held = false; return; } if (x.pic) { const src = pics.get(picKey(x)); if (src) { sheet = { kind: "full", src }; render(); } return; } picked = on ? null : x.id; render(); });
+      hold(b, () => { held = true; setTimeout(() => { held = false; }, 700); openPop(x, b); });
+      log.append(b);
+      if (x.pic && x.me && x.pic.cap) log.append(el("div", "tx-cap", x.pic.cap));
+      if (x.ko && !x.pic && (prefs.ko || on)) log.append(el("div", `tx-ko${x.me ? " r" : ""}`, x.ko));
+      if (i === mine) { const read = all.slice(i + 1).find((v) => !v.me), line = el("span", "sms-seen", read || t.busy ? "Read" : "Delivered"); if (read && Number.isFinite(read.m)) line.append(document.createTextNode(` ${clock(read.m)}`)); log.append(line); }
     });
-    const last = t.items[t.items.length - 1];
-    if (last?.me) log.append(el("span", "sms-seen", "Delivered"));
-    if (t.busy) { const d = el("div", "sms-dots"); d.setAttribute("aria-label", `${label(who)} is typing`); d.append(el("i"), el("i"), el("i")); log.append(d); }
-    else if (last && !last.main) { const a = el("div", `sms-acts${last.me ? " r" : ""}`); a.append(button("", "", () => { error = ""; send({ type: "sms_again", name: who }); if (threads[who]) threads[who].busy = true; render(true); }, last.me ? "Get a reply" : "Try another reply")); log.append(a); }
+    const last = all[all.length - 1];
+    if (t.busy || coming) { const d = dots(); d.setAttribute("aria-label", `${label(who)} is typing`); log.append(d); }
+    else if (last && !last.main) { const a = el("div", `sms-acts${last.me ? " r" : ""}`); a.append(button("", "", () => { error = ""; let c = all.length; while (c && !all[c - 1].me && !all[c - 1].main) c--; shown.set(who, c); send({ type: "sms_again", name: who, characterId: character() }); if (threads[who]) threads[who].busy = true; render(true); }, last.me ? "Get a reply" : "Try another reply")); log.append(a); }
+    if (coming) { clearTimeout(step); const n = who; step = setTimeout(() => { if (!open || who !== n) return; shown.set(n, count + 1); render(true); }, all[count].ghost ? 1500 : Math.min(1500, 520 + (all[count].text || "").length * 14)); }
     parts.push(log);
     if (error) parts.push(errorBar());
     const bar = el("div", "sms-in"), ta = el("textarea");
@@ -536,17 +594,82 @@ function setupSms(ctx, el) {
     const fit = () => { ta.style.height = "40px"; ta.style.height = Math.min(ta.scrollHeight + 2, 130) + "px"; };
     ta.addEventListener("input", () => { drafts.set(who, ta.value); go.disabled = !!threads[who]?.busy || !ta.value.trim(); fit(); });
     ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && !matchMedia("(pointer:coarse)").matches) { e.preventDefault(); submit(ta); } });
-    bar.append(ta, go); parts.push(bar);
+    const cam = icon("cam", "Send a photo", choosePhoto, "tx-cam"); cam.disabled = t.busy; bar.append(cam, ta, go); parts.push(bar);
     requestAnimationFrame(fit);
     return parts;
+  }
+  const dots = () => { const d = el("div", "sms-dots"); d.append(el("i"), el("i"), el("i")); return d; };
+  const picKey = (x) => (x.me ? x.pic.id : `${who}:${x.pic.tag}`);
+  function bubble(x, end) {
+    let b;
+    if (x.pic) {
+      b = button(`tx-pic${x.me ? " me" : ""}${end ? " end" : ""}`, x.me ? "Photo you sent" : "Photo", () => {}); const k = picKey(x), src = pics.get(k);
+      if (src) { const i = el("img"); i.addEventListener("load", () => { const l = root.querySelector(".sms-log"); if (l?.dataset.stick) l.scrollTop = l.scrollHeight; }); i.src = src; i.alt = x.me ? x.pic.cap || "" : x.ko || x.pic.tag; b.append(i); }
+      else { const n = el("span", "no"); n.innerHTML = ICON.cam; n.append(document.createTextNode(x.me ? "" : x.ko || x.pic.tag)); b.append(n); if ((x.me || x.pic.have) && !asking.has(k)) { asking.add(k); send({ type: "sms_pic", name: who, key: k, characterId: character(), ...(x.me ? { id: x.pic.id } : { tag: x.pic.tag }) }); } }
+    } else { b = button(`sms-b${x.me ? " me" : ""}${end ? " end" : ""}`, "", () => {}); b.append(document.createTextNode(x.text)); }
+    if (x.r) { b.classList.add("fl"); const r = el("span", `tx-tap ${x.me ? "l" : "r"}`); r.innerHTML = feelIcon[x.r] || ""; r.setAttribute("aria-label", FEEL.find((f) => f[0] === x.r)?.[1] || ""); b.append(r); }
+    return b;
+  }
+  function ghost(x, last) {
+    const b = button(`tx-gh${last ? "" : " old"}`, `See what ${label(who)} didn't send`, () => peek(x.id)); b.append(dots()); if (last) b.append(document.createTextNode(x.drafts ? "다시 보기" : "쓰다 말았어요. 눌러서 훔쳐보기")); return b;
+  }
+  // 꾹 누르기
+  function hold(b, fn) { let t = 0, px = 0, py = 0; const stop = () => { clearTimeout(t); t = 0; }; b.addEventListener("pointerdown", (e) => { px = e.clientX; py = e.clientY; stop(); if (e.button === 0) t = setTimeout(() => { t = 0; fn(); }, 430); }); b.addEventListener("pointermove", (e) => { if (t && Math.hypot(e.clientX - px, e.clientY - py) > 9) stop(); }); for (const k of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(k, stop); b.addEventListener("contextmenu", (e) => { e.preventDefault(); if (t) { stop(); fn(); } }); }
+  function openPop(x, b) { if (x.id === "tmp") return; const w = root.querySelector(".sms-win").getBoundingClientRect(), r = b.getBoundingClientRect(); sheet = { kind: "pop", id: x.id, y: r.top - w.top, k: w.height / (root.querySelector(".sms-win").offsetHeight || w.height) || 1 }; root.querySelector(".sms-in textarea")?.blur(); render(); }
+  function placePop(win) { const p = win.querySelector(".tx-pop"); if (!p) return; const h = p.offsetHeight, up = p.querySelector(".tx-rx") ? 62 : 0; p.style.top = `${Math.max(12, Math.min(win.offsetHeight - h - 16, sheet.y / sheet.k - up))}px`; }
+  const shut = () => { sheet = null; render(); };
+  function peek(id) { error = ""; sheet = { kind: "peek", id }; const x = threads[who]?.items.find((v) => v.id === id); if (!x?.drafts) { waitPeek = id || "new"; send({ type: "sms_peek", name: who, id }); } render(); }
+  const struck = (tag, cls, text) => { const n = el(tag, cls); String(text).split(/~~/).forEach((p, i) => { if (p) n.append(i % 2 ? el("s", "", p) : document.createTextNode(p)); }); return n; };
+  function sheetView() {
+    const t = threads[who], x = t?.items.find((v) => v.id === sheet.id);
+    if (sheet.kind === "full") { const b = button("tx-full", "Close photo", shut), i = el("img"); i.src = sheet.src; i.alt = ""; b.append(i); return [b]; }
+    const dim = el("div", "tx-dim"); dim.addEventListener("click", shut);
+    if (sheet.kind === "pop") {
+      if (!x) { sheet = null; return []; } const p = el("div", `tx-pop${x.me ? " me" : ""}`), m = el("div", "tx-mn"); p.addEventListener("click", (e) => { if (e.target === p) shut(); });
+      if (!x.me) { const rx = el("div", "tx-rx"); for (const [k, n] of FEEL) { const b = button("", n, () => { send({ type: "sms_react", name: who, id: x.id, r: k }); x.r = x.r === k ? undefined : k; shut(); }); b.innerHTML = feelIcon[k]; b.setAttribute("aria-pressed", String(x.r === k)); rx.append(b); } p.append(rx); }
+      const copy = bubble({ ...x, r: undefined }, false); copy.tabIndex = -1; p.append(copy); const add = (n, fn, c = "") => m.append(button(c, "", fn, n));
+      if (x.ko && !x.pic) add("한국어로 보기", () => { picked = x.id; shut(); });
+      if (x.text) add("복사", async () => { try { await navigator.clipboard.writeText(x.text); } catch { /* 막혀 있으면 넘어간다 */ } shut(); });
+      add("이야기에 넣기", () => toStory(x)); add("지우기", () => { send({ type: "sms_del", name: who, id: x.id }); t.items = t.items.filter((v) => v !== x); shown.delete(who); shut(); }, "bad"); p.append(m); return [dim, p];
+    }
+    const s = el("div", "tx-sheet"); s.append(el("u")); s.setAttribute("role", "dialog");
+    if (sheet.kind === "peek") {
+      s.append(el("h3", "", "보내려다 만 문자"), el("p", "", "내가 본 줄 아무도 몰라요. 이야기에도 안 들어가요."));
+      if (x?.drafts) for (const d of x.drafts) { const c = el("div", "tx-dr"), h = el("small", "", Number.isFinite(d.m) ? clock(d.m) : ""); h.append(el("span", "", d.how || "보내지 않음")); h.lastChild.style.margin = "0"; c.append(h, struck("p", "", d.text)); if (d.ko) c.append(struck("span", "", d.ko)); s.append(c); }
+      else if (sheet.message) s.append(el("p", "sms-note", sheet.message)); else s.append(dots());
+      const two = el("div", "tx-two"); two.append(button("", "", shut, "닫기")); if (x?.drafts) two.append(button("main", "", () => { tease = x.id; drafts.set(who, "What were you typing?"); shut(); root.querySelector(".sms-in textarea")?.focus({ preventScroll: true }); }, "눈치챈 척하기")); else if (sheet.message) two.append(button("main", "", () => peek(sheet.id), "다시 훔쳐보기")); s.append(two);
+    }
+    if (sheet.kind === "photo") {
+      const i = el("img", "shot"), cap = el("input"), two = el("div", "tx-two"), go = button("main", "", () => sendPhoto(cap.value), "보내기"); i.src = sheet.src; i.alt = ""; cap.type = "text"; cap.maxLength = 200; cap.placeholder = "예: 차고에 세워 둔 내 차"; cap.value = sheet.cap || ""; cap.setAttribute("aria-label", "무슨 사진인지"); cap.addEventListener("input", () => { sheet.cap = cap.value; go.disabled = !cap.value.trim(); }); go.disabled = !cap.value.trim();
+      s.append(el("h3", "", "무슨 사진이에요?"), el("p", "", "AI는 사진을 직접 못 봐요. 여기 적은 걸 보고 답해요."), i, cap); two.append(button("", "", shut, "취소"), go); s.append(two);
+    }
+    return [dim, s];
+  }
+  // 채팅 입력창에 문자를 옮겨 적는다. 보내는 건 직접 한다
+  function toStory(x) {
+    const what = x.pic ? `(사진: ${x.me ? x.pic.cap || "사진" : x.ko || x.pic.tag})` : `"${x.text}"${x.ko ? ` (${x.ko})` : ""}`, line = x.me ? `*${label(who)}에게 보낸 문자: ${what}*` : `*${label(who)}에게서 온 문자: ${what}*`, old = composer.getState().text || "";
+    closeApp(); composer.setText(old.trim() ? `${old.trimEnd()}\n${line}` : line);
+  }
+  async function choosePhoto() {
+    const n = who; try {
+      const [f] = await ctx.uploads.pickFile({ accept: ["image/*"], multiple: false, maxSizeBytes: 40 * 1024 * 1024 }); if (!f || who !== n || !open) return;
+      const url = URL.createObjectURL(new Blob([f.bytes], { type: f.mimeType })), i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error("이 사진은 열 수 없어요. 다른 사진을 골라 주세요.")); i.src = url; });
+      let src = ""; for (const [side, q] of [[1000, 0.82], [800, 0.75], [640, 0.65]]) { const k = Math.min(1, side / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(i.naturalWidth * k)); c.height = Math.max(1, Math.round(i.naturalHeight * k)); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); src = c.toDataURL("image/jpeg", q); if (src.length < 800000) break; }
+      URL.revokeObjectURL(url); sheet = { kind: "photo", src }; render();
+    } catch (e) { const m = String(e?.message || e); if (/cancel|abort/i.test(m)) return; error = /size|large|exceed/i.test(m) ? "사진이 너무 커요. 40MB보다 작은 사진을 골라 주세요." : m.slice(0, 120); render(); }
+  }
+  function sendPhoto(cap) {
+    const n = who, src = sheet?.src; if (!src || threads[n]?.busy || !cap.trim()) return; sheet = null; error = "";
+    threads[n] = threads[n] || { items: [], linked: false }; pics.set("tmp", src); threads[n].items = [...threads[n].items, { id: "tmp", me: true, text: "", pic: { id: "tmp", cap: cap.trim() } }]; threads[n].busy = true; shown.set(n, threads[n].items.length);
+    send({ type: "sms_send", name: n, photo: src, cap: cap.trim(), characterId: character() }); render(true);
   }
   function submit(ta) {
     const text = ta.value.trim(), n = who;
     if (!text || threads[n]?.busy) return;
     drafts.delete(n); error = ""; picked = null;
     threads[n] = threads[n] || { items: [], linked: Object.values(threads).some((t) => t.linked) };
-    threads[n].items = [...threads[n].items, { id: "tmp", me: true, text }]; threads[n].busy = true;
-    send({ type: "sms_send", name: n, text });
+    threads[n].items = [...threads[n].items, { id: "tmp", me: true, text }]; threads[n].busy = true; shown.set(n, threads[n].items.length);
+    send({ type: "sms_send", name: n, text, characterId: character(), ...(tease ? { tease } : {}) }); tease = "";
     render(true);
     root.querySelector(".sms-in textarea")?.focus({ preventScroll: true });
   }
@@ -555,9 +678,9 @@ function setupSms(ctx, el) {
     const oldLog = root.querySelector(".sms-log"), oldTa = root.querySelector(".sms-in textarea,.sms-add input");
     const stick = bottom || !oldLog || oldLog.scrollHeight - oldLog.scrollTop - oldLog.clientHeight < 60;
     const keep = oldLog?.scrollTop || 0, focus = oldTa && document.activeElement === oldTa ? [oldTa.tagName, oldTa.selectionStart, oldTa.selectionEnd] : null;
-    const win = el("div", "sms-win"); win.append(...(who ? threadView() : listView()));
-    root.replaceChildren(win);
-    const log = root.querySelector(".sms-log"); if (log) log.scrollTop = stick ? log.scrollHeight : keep;
+    const win = el("div", "sms-win"); win.append(...(who ? threadView() : listView())); if (sheet && who) win.append(...sheetView());
+    root.replaceChildren(win); if (sheet?.kind === "pop") placePop(win);
+    const log = root.querySelector(".sms-log"); if (log) { log.scrollTop = stick ? log.scrollHeight : keep; if (stick) log.dataset.stick = "1"; }
     const f = focus && root.querySelector(".sms-in textarea,.sms-add input");
     if (f && f.tagName === focus[0]) { f.focus({ preventScroll: true }); try { f.setSelectionRange(focus[1], focus[2]); } catch { /* 길이가 바뀐 경우 */ } }
   }
@@ -571,13 +694,13 @@ function setupSms(ctx, el) {
     e.preventDefault(); openApp((hit.getAttribute("data-n") || "").trim());
   };
   document.addEventListener("click", onPhone, true);
-  root.addEventListener("keydown", (e) => { if (e.key === "Escape") closeApp(); e.stopPropagation(); });
+  root.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (sheet) shut(); else closeApp(); } e.stopPropagation(); });
   root.addEventListener("pointerdown", (e) => { if (e.target === root) closeApp(); });
   return {
     openApp,
     message(m) {
       if (m?.type === "sms" && m.chatId === chat) {
-        threads = m.threads || {}; avatars = { ...avatars, ...(m.avatars || {}) }; en = m.en || en; call = m.call || call; prefs = m.prefs || prefs; if (who) who = keyOf(who);
+        threads = m.threads || {}; now = m.now || now; avatars = { ...avatars, ...(m.avatars || {}) }; en = m.en || en; call = m.call || call; prefs = m.prefs || prefs; if (who) who = keyOf(who);
         if (m.names) {
           names = m.names; loading = false;
           if (m.need) { error = "주요 인물을 불러오고 답장을 받으려면 허용이 한 번 필요해요."; needPermission = true; }
@@ -587,12 +710,14 @@ function setupSms(ctx, el) {
         }
         render(); return true;
       }
+      if (m?.type === "sms_pic" && m.chatId === chat) { if (m.src) { pics.set(m.key, m.src); render(); } return true; }
+      if (m?.type === "sms_peek" && m.chatId === chat) { if (sheet?.kind === "peek" && who === keyOf(m.name) && (sheet.id || "") === m.asked) { sheet.id = m.id; if (m.message) sheet.message = m.message; shown.delete(who); render(); } return true; }
       if (m?.type === "sms_photos") {
         if (m.chatId === chat && m.need) { needPhotos = true; render(); }
         if (m.map) takePhotos(m.map, m.chatId);
         return true;
       }
-      if (m?.type === "sms_error" && m.chatId === chat) { error = m.message || "답장을 받지 못했어요."; needPermission = m.permission === true; loading = false; render(); return true; }
+      if (m?.type === "sms_error" && m.chatId === chat) { error = m.message || "답장을 받지 못했어요."; shown.clear(); needPermission = m.permission === true; loading = false; render(); return true; }
       return false;
     },
     chatChanged(id) { if (open && id !== chat) closeApp(); },
