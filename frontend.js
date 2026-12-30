@@ -8,11 +8,11 @@ const CSS = `
 .msc-list{overflow-y:auto;overscroll-behavior:contain;padding:6px;flex:1 1 auto;min-height:0}
 .msc-row{display:flex;align-items:center;border-radius:11px}
 .msc-row[data-on]{background:var(--lumiverse-fill,rgba(128,128,128,.14))}
-.msc-pick{flex:1;min-width:0;display:block;padding:9px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.msc-name{font-weight:600;font-size:1em;display:flex;align-items:center;gap:6px}
+.msc-pick{flex:1;min-width:0;display:flex;align-items:center;gap:9px;min-height:36px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.msc-name{flex:0 1 auto;min-width:0;max-width:70%;font-weight:600;font-size:1em;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
 .msc-name svg{opacity:.55;flex:none}
-.msc-desc{display:block;color:var(--lumiverse-text-muted,#999);font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.msc-more{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--lumiverse-text-muted,#999);font:700 17px/1 sans-serif;cursor:pointer}
+.msc-desc{flex:1 1 0;min-width:0;color:var(--lumiverse-text-muted,#999);font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msc-more{flex:none;width:44px;height:36px;border:0;border-radius:10px;background:none;color:var(--lumiverse-text-muted,#999);font:700 17px/1 sans-serif;cursor:pointer}
 .msc-menu{display:flex;flex-wrap:wrap;gap:6px;padding:2px 10px 10px}
 .msc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--lumiverse-border,#8883);flex:none}
 .msc-sp{flex:1}
