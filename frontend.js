@@ -211,57 +211,89 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .tx-card input:checked{background:#1d9a45}
 .tx-card input:checked::after{left:22px}
 @media (max-width:600px){.sms.tx .tx-top,.sms.tx .tx-h{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
-.sms.note textarea,.sms.note input{width:100%;border:1px solid var(--l);border-radius:14px;background:var(--f);font-size:16px;line-height:1.65;outline:none}
-.sms.note textarea:focus,.sms.note input:focus{border-color:var(--p)}
-.sms.note textarea{flex:1;min-height:120px;padding:14px 16px;resize:none;overscroll-behavior:contain}
-.sms.note input{min-height:46px;padding:8px 16px}
-.nt-tabs{flex:none;display:flex;gap:4px;padding:10px 16px 0}
-.nt-tabs button{min-height:44px;padding:6px 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--m);font-weight:600;cursor:pointer}
-.nt-tabs button[aria-selected=true]{color:var(--t);border-color:var(--p)}
-.nt-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));overflow-y:auto}
-.nt-body p{margin:0;font-size:14px;color:var(--m)}
-.nt-chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.nt-chips button{flex:none;max-width:220px;min-height:40px;padding:6px 15px;border:1px solid var(--l);border-radius:99px;background:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-.nt-line{flex:none;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--m)}
-.nt-line output{flex:1;text-align:right}
-.nt-acts{flex:none;display:flex;gap:8px}
-.nt-acts .sms-btn{min-height:50px}
-.nt-acts .main{flex:1;font-size:16.5px}
-.sms .nt-acts .main,.sms .nt-ask .main{color:var(--pt)}
-.sms-btn:disabled{opacity:.45;cursor:default}
-.nt-ask{flex:none;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--o)}
-.nt-ask p{color:var(--t)}
-.sms .nt-more{flex-direction:column;align-items:stretch;padding:12px;border-radius:14px;background:var(--o)}.sms .nt-more .sms-btn{flex:none;width:100%;background:var(--b)}
-.nt-names{margin:0;padding:0 0 0 18px;max-height:min(34dvh,260px);overflow:auto;color:var(--t);font-size:14px;line-height:1.6;list-style:disc}
+html .sms.note{--b:#f4f4f7;--c:#fff;--t:#16161a;--m:#62626c;--l:#dfdfe6;--o:#ececf1;--f:#e6e6eb;--on:#fff;--p:var(--lumiverse-primary,#1f74ea);--pt:var(--lumiverse-primary-contrast,#fff);--lk:color-mix(in srgb,var(--lumiverse-primary,#1f74ea) 74%,#000)}
+html[data-theme-mode="dark"] .sms.note{--b:#111114;--c:#1d1d22;--t:#f5f5f8;--m:#a6a6b0;--l:#34343c;--o:#2b2b32;--f:#1d1d22;--on:#3a3a42;--p:var(--lumiverse-primary,#3b8cff);--pt:var(--lumiverse-primary-contrast,#fff);--lk:var(--lumiverse-primary-text,#8dbcff)}
+/* 유저노트 글씨는 채팅 글씨보다 한 단계 크게, 다만 너무 커지지 않게 */
+.sms.note{--nk:min(var(--msc-p,1.03),max(1.03,var(--msc-k,1)));font-size:calc(16px*var(--nk));background:rgba(8,8,12,.46);outline:none}
+.sms.note .sms-win{border-radius:32px}
+@media (max-width:600px){.sms.note .sms-win{border-radius:0}}
+.sms.note .sms-top{gap:10px;min-height:0;padding:14px 18px 4px;background:none;border:0}
+@media (max-width:600px){html .sms.note .sms-top{padding-top:calc(10px + env(safe-area-inset-top,0px))}}
+.sms.note .sms-top h2{font-size:26px;letter-spacing:-.02em}
+.sms.note .sms-ib{background:var(--c)}
+.sms.note .sms-ib svg{width:20px;height:20px}
+.sms.note textarea,.sms.note input{width:100%;padding:0;border:0;border-radius:0;background:none;line-height:1.7;outline:none}
+.sms.note textarea{resize:none;overflow:hidden}
+.sms.note textarea::placeholder,.sms.note input::placeholder{color:var(--m);opacity:1}
+.nt-tabs{flex:none;display:flex;margin:12px 18px 4px;padding:4px;border-radius:99px;background:var(--f)}
+.nt-tabs button{flex:1;min-width:0;min-height:40px;padding:4px 6px;border:0;border-radius:99px;background:none;color:var(--m);font-size:.88em;font-weight:600;white-space:nowrap;cursor:pointer}
+.nt-tabs button[aria-selected=true]{background:var(--on);color:var(--t)}
+.nt-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:12px 18px 20px;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+.nt-body>*{flex:none}
+.nt-body p{margin:0;font-size:.86em;color:var(--m)}
+.nt-body>p{padding:0 4px}
+.nt-body h3{margin:14px 4px 0;font-size:1em;font-weight:650}
+.nt-foot{flex:none;padding:10px 18px max(18px,calc(env(safe-area-inset-bottom,0px) - 6px))}
+.note.cut .nt-foot{padding-bottom:10px}
+.nt-card{padding:18px 20px 6px;border-radius:28px;background:var(--c);cursor:text}
+.nt-card.t .msc-fit:not(.big){height:34px;margin-bottom:10px}
+.nt-card.t input{font-weight:650}
+.nt-line{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:6px;font-size:.8em;color:var(--m);cursor:default}
+.nt-line output{flex:1;min-width:0}
+.sms .nt-link{min-height:44px;margin:0 -8px 0 auto;padding:4px 8px;border:0;background:none;color:var(--lk);font-size:calc(13.2px*var(--nk));font-weight:600;white-space:nowrap;cursor:pointer}
+.sms .nt-link:disabled{color:var(--m);opacity:.6;cursor:default}
+.nt-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sms .nt-tile{position:relative;display:flex;flex-direction:column;min-width:0;padding:16px;border:0;border-radius:22px;background:var(--c);text-align:left;cursor:pointer}
+.nt-tile b,.nt-tile small{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.nt-tile b{font-size:calc(15px*var(--nk));line-height:1.35;font-weight:650}
+.nt-tile small{margin-top:5px;font-size:calc(12.8px*var(--nk));line-height:1.45;color:var(--m)}
+.sms .nt-tile.big{min-height:156px;padding-bottom:6px}
+.sms .nt-tile .open{padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.nt-tile .open::after{content:"";position:absolute;inset:0;border-radius:22px}
+.nt-tile .open:focus-visible{outline:none!important}
+.nt-tile .open:focus-visible::after{outline:2px solid var(--p);outline-offset:2px}
+.sms .nt-tile .nt-link{position:relative;z-index:1;margin:auto auto 0 -8px}
+.sms .nt-tile.new{align-items:center;justify-content:center;gap:8px;padding:16px;background:none;box-shadow:inset 0 0 0 1.5px var(--l)}
+.nt-tile.new svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media (hover:hover){.sms.note .sms-ib:hover,.sms .nt-tile:hover,.sms.note .sms-row:hover{background:var(--o)}}
+.sms.note .sms-btn{min-height:46px;padding:8px 18px;border-radius:99px;background:var(--c);font-size:.92em}
+.sms.note .sms-btn.main{background:var(--p);color:var(--pt)}
+.sms.note .sms-btn:disabled{background:var(--c);color:var(--m);opacity:1;cursor:default}
+.nt-acts{display:flex;gap:10px}
+.sms.note .nt-acts .sms-btn{min-height:50px}
+.sms.note .nt-acts .main{flex:1;font-size:1em;font-weight:650}
+.sms.note .nt-more{flex-direction:column}
+.nt-ask{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:26px;background:var(--c)}
+.sms .nt-ask p{margin:0;font-size:.92em;color:var(--t)}
 .nt-ask div{display:flex;flex-wrap:wrap;gap:8px}
-.nt-chips button[aria-pressed=true]{background:var(--p);border-color:var(--p);color:var(--pt);font-weight:600}
-.nt-fam{display:flex;flex-direction:column;gap:10px;color:var(--t);font-size:15.5px;line-height:1.6;user-select:text;-webkit-user-select:text}
-.nt-fam h3{margin:4px 2px 0;font-size:20px;line-height:1.35;font-weight:700}
-.nt-fam h3 small{margin-left:8px;font-size:13px;font-weight:600;color:var(--p)}
-.nt-body .nt-fam .nt-sub{margin:-7px 2px 2px;color:var(--m);font-size:14px}
-.nt-body>.sms-btn{flex:none;min-height:46px}
-.nt-fam section{padding:13px 16px 14px;border-radius:14px;background:var(--o)}
-.nt-fam h4{margin:0 0 5px;font-size:13.5px;font-weight:700;color:var(--p)}
-.nt-fam h5{margin:11px 0 1px;font-size:16px;font-weight:700}
+.sms.note .nt-ask .sms-btn:not(.main){background:var(--o)}
+.nt-ask>.msc-fit{display:flex;height:46px;overflow:hidden;border-radius:16px;background:var(--o)}
+.sms.note .nt-ask input{padding:0 16px}
+.nt-names{margin:0;padding:0 0 0 18px;max-height:min(34dvh,260px);overflow:auto;color:var(--t);font-size:.86em;line-height:1.6;list-style:disc}
+.sms.note .sms-row{padding:14px 18px;border-radius:22px;background:var(--c)}
+.sms.note .sms-row b{font-size:.94em}
+.sms.note .sms-row small{margin-top:2px;font-size:.8em}
+.nt-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.nt-chips button{flex:none;max-width:220px;min-height:44px;padding:6px 16px;border:0;border-radius:99px;background:var(--c);font-size:.87em;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.nt-chips button[aria-pressed=true]{background:var(--p);color:var(--pt)}
+.nt-fam{display:flex;flex-direction:column;gap:10px;color:var(--t);font-size:.93em;line-height:1.65;user-select:text;-webkit-user-select:text}
+.nt-body .nt-fam h3{margin:6px 4px 0;font-size:1.32em;line-height:1.35;font-weight:700}
+.nt-fam h3 small{margin-left:8px;font-size:.66em;font-weight:600;color:var(--lk)}
+.nt-body .nt-fam .nt-sub{margin:-7px 4px 4px;color:var(--m);font-size:.93em}
+.nt-fam section{padding:16px 20px 18px;border-radius:26px;background:var(--c)}
+.nt-fam h4{margin:0 0 6px;font-size:.9em;font-weight:650;color:var(--lk)}
+.nt-fam h5{margin:12px 0 1px;font-size:1.03em;font-weight:650}
 .nt-fam h4+h5{margin-top:0}
 .nt-body .nt-fam p{margin:0;color:inherit;font-size:inherit}
 .nt-fam ul{margin:0;padding:0 0 0 17px;list-style:disc}
 .nt-fam li{margin:2px 0}
 .nt-fam li::marker{color:var(--m)}
-.nt-ask .sms-btn:not(.main){background:var(--b)}
-.nt-body .sms-row{padding:10px 4px;border-bottom:1px solid var(--l)}
-.sms.note{font-size:var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))}
-.sms.note .sms-top h2{font-size:1.2em}
 /* 아이폰은 입력칸 글씨가 16px보다 작으면 화면을 확대해 버린다. 진짜 크기는 16px로 두고 보이는 크기만 줄인다. */
 .msc-fit{position:relative;display:block;width:100%;flex:none;height:42px}
 .msc-fit.big{height:max(150px,min(24dvh,230px))}
-.sms.note .msc-fit.big{flex:1 0 120px;height:auto;min-height:120px}
+.sms.note .msc-fit.big{height:150px;min-height:150px}
+.sms.note .msc-fit>textarea,.sms.note .msc-fit>input{width:calc(100%/var(--nk))!important;height:calc(100%/var(--nk))!important;transform:scale(var(--nk))}
 .msc-fit>textarea,.msc-fit>input{position:absolute;left:0;top:0;width:calc(100%/var(--msc-k,1))!important;height:calc(100%/var(--msc-k,1))!important;min-height:0!important;max-width:none;font-size:16px!important;transform:scale(var(--msc-k,1));transform-origin:0 0}
-.sms.note .nt-body p,.sms.note .nt-line,.sms.note .sms-row small,.sms.note .nt-names,.sms.note .nt-fam h4,.sms.note .sms-err{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*.92)}
-.sms.note .nt-acts .main,.sms.note .sms-row b,.sms.note .nt-fam,.sms.note .nt-fam h5{font-size:var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))}
-.sms.note .nt-fam h3{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*1.2)}
-.sms.note .nt-fam h3 small,.sms.note .nt-body .nt-fam .nt-sub{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*.9)}
-.sms.note .nt-body .nt-fam p:not(.nt-sub){font-size:inherit}
 .sms.tx .sms-log,.sms.tx .sms-list,.sms.tx .tx-info{zoom:var(--msc-p,1.15)}
 .tx h2.big{font-size:calc(27px*var(--msc-p,1.15))}
 body:has(.msc-panel:not([hidden])) [data-component="ScrollToBottom"]{visibility:hidden}
@@ -399,6 +431,7 @@ export function filterItems(items, q) {
 }
 
 const ICON = {
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   fam: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6zM9 11.500l2 2 4-4"/></svg>',
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -735,7 +768,7 @@ function setupNote(ctx, el) {
   let famSeen = null, famLink = false, famWho = "";
   let chat = null, open = false, loaded = false, tab = "chat", text = "", saved = "", list = [], error = "", status = "", ask = null, edit = null, timer = 0, tries = 0, req = 0, waiting = null, canUndo = false, canReturn = false, manage = false, filling = [], fams = null, famId = "", famNeed = false, famAll = false, famBusy = false, famSaid = "", famTimer = 0;
   const root = el("div", "sms note");
-  root.hidden = true;
+  root.hidden = true; root.tabIndex = -1;
   root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "유저노트");
   document.body.append(root);
   const send = (msg) => { waiting = `n${++req}`; error = ""; ctx.sendToBackend({ chatId: chat, req: waiting, ...msg }); };
@@ -771,10 +804,27 @@ function setupNote(ctx, el) {
 
   function area(value, label, hint, onInput) {
     const t = el("textarea"); t.value = value; t.maxLength = MAX; t.placeholder = hint; t.setAttribute("aria-label", label);
-    t.addEventListener("input", () => onInput(t.value));
+    t.addEventListener("input", () => { onInput(t.value); grow(); });
     return shrink(t);
   }
   const count = (n) => `${n.toLocaleString("ko-KR")}자`;
+  const gist = (n) => (n.text.trim().replace(/^\[[^\]\n]*\]\s*/, "") || n.text).replace(/\{\{user\}\}/gi, "나").replace(/[■#*]+/g, "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const put = (body, foot) => { const f = document.createDocumentFragment(); f.append(body); if (foot) { const b = el("div", "nt-foot"); b.append(foot); f.append(b); } return f; };
+  // 글이 길어지는 만큼 카드가 자란다. 끝에서 쓰는 중이면 쓰는 줄이 보이게 따라간다.
+  function grow() {
+    const ta = root.querySelector("textarea"), fit = ta?.parentNode, body = ta?.closest(".nt-body");
+    if (!body || !ta.offsetWidth) return;
+    ta.style.setProperty("height", "0px", "important");
+    const need = ta.scrollHeight * (fit.clientWidth / ta.offsetWidth);
+    ta.style.removeProperty("height");
+    fit.style.height = `${Math.max(150, Math.ceil(need) + 2)}px`; ta.scrollTop = 0;
+    if (document.activeElement === ta && ta.selectionEnd === ta.value.length) { const over = fit.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom + 12; if (over > 0) body.scrollTop += over; }
+  }
+  function card(...nodes) {
+    const box = el("div", "nt-card"); box.append(...nodes);
+    box.addEventListener("click", (e) => { if (e.target === box) box.querySelector("textarea")?.focus(); });
+    return box;
+  }
   function askBox(message, ...buttons) {
     const box = el("div", "nt-ask"), row = el("div");
     row.append(...buttons); box.append(el("p", "", message), row); box.setAttribute("role", "alertdialog");
@@ -782,39 +832,40 @@ function setupNote(ctx, el) {
   }
   const cancel = () => button("sms-btn", "취소", () => { ask = null; render(); });
 
+  function wrong(body) { if (error) { const e = el("p", "", error); e.style.color = "var(--lumiverse-danger,#e5484d)"; e.setAttribute("role", "alert"); body.append(e); } }
   function chatView() {
     const body = el("div", "nt-body");
-    if (!loaded) { body.append(el("p", "", error || "노트를 불러오는 중이에요…")); return body; }
-    if (list.length) {
-      const chips = el("div", "nt-chips");
-      for (const n of list) chips.append(button("", n.title, () => pick(n), `‘${n.title}’ 꺼내 쓰기`));
-      body.append(el("p", "", "보관함에서 꺼내 쓰기"), chips);
-    } else {
-      const chips = el("div", "nt-chips"); chips.append(button("", "애드온 가져오기", bring));
-      body.append(el("p", "", "이 채팅에 적용될 나만의 노트를 적어 보세요."));
-      if (!canReturn) body.append(chips); // 노트를 치운 뒤에는 다시 권하지 않는다
-    }
+    if (!loaded) { body.append(el("p", "", error || "노트를 불러오는 중이에요…")); return put(body); }
     const line = el("div", "nt-line"), num = el("span", "", count(text.length)), out = el("output", "", status);
-    const keep = button("sms-btn", "보관함에 저장", () => { ask = { kind: "keep", title: list.find((n) => n.text === saved)?.title || "" }; render(); root.querySelector(".nt-ask input")?.focus(); });
+    const keep = button("nt-link", "보관함에 저장", () => { ask = { kind: "keep", title: list.find((n) => n.text === saved)?.title || "" }; render(); root.querySelector(".nt-ask input")?.focus(); });
     const go = button("sms-btn main", "저장", save);
     const fresh = () => { num.textContent = count(text.length); go.disabled = text === saved; keep.disabled = !text.trim(); };
     const ta = area(text, "이 채팅의 유저노트", "예) 줄리안과는 소꿉친구 사이다.\n예) 답장은 500단어 정도로 쓴다.", (v) => { text = v; status = ""; out.textContent = ""; fresh(); });
     fresh();
-    line.append(num, out); body.append(ta, line);
-    if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
+    line.append(num, out, keep); body.append(card(ta, line));
+    wrong(body);
+    if (list.length) {
+      const tiles = el("div", "nt-tiles");
+      for (const n of list.slice(0, 4)) { const b = button("nt-tile", undefined, () => pick(n), `‘${n.title}’ 꺼내 쓰기`); b.append(el("b", "", n.title), el("small", "", gist(n))); tiles.append(b); }
+      body.append(el("h3", "", "꺼내 쓰기"), tiles);
+      if (list.length > 4) body.append(button("sms-btn", `보관함 ${list.length}개 모두 보기`, () => { tab = "box"; ask = null; error = status = ""; render(); }));
+    } else if (!canReturn) { // 노트를 치운 뒤에는 다시 권하지 않는다
+      const row = el("div", "nt-chips"); row.append(button("", "애드온 가져오기", bring)); body.append(row);
+    }
     if (ask?.kind === "use") {
       const n = ask.n;
-      body.append(askBox(`이미 적은 내용이 있어요. ‘${n.title}’ 노트를 어떻게 넣을까요?`, button("sms-btn main", "바꾸기", () => use(n)), button("sms-btn", "밑에 이어 붙이기", () => use(n, "add")), cancel()));
-    } else if (ask?.kind === "keep") {
+      return put(body, askBox(`이미 적은 내용이 있어요. ‘${n.title}’ 노트를 어떻게 넣을까요?`, button("sms-btn main", "바꾸기", () => use(n)), button("sms-btn", "밑에 이어 붙이기", () => use(n, "add")), cancel()));
+    }
+    if (ask?.kind === "keep") {
       const input = el("input"); input.type = "text"; input.maxLength = 40; input.value = ask.title; input.placeholder = "예) 알렉스 설정"; input.setAttribute("aria-label", "보관할 노트 제목");
       const same = () => list.find((n) => n.title === ask.title.trim());
       const ok = button("sms-btn main", same() ? "덮어쓰기" : "보관하기", () => { if (!ask.title.trim()) { input.focus(); return; } status = "보관하는 중이에요…"; send({ type: "note_keep", id: same()?.id, title: ask.title, text }); });
       input.addEventListener("input", () => { ask.title = input.value; ok.textContent = same() ? "덮어쓰기" : "보관하기"; });
       input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) ok.click(); });
       const box = askBox("다른 채팅에서도 꺼내 쓸 수 있게 제목을 붙여 주세요.", ok, cancel());
-      box.insertBefore(shrink(input), box.lastChild); body.append(box);
-    } else if (ask?.kind !== "leave") { const acts = el("div", "nt-acts"); acts.append(keep, go); body.append(acts); }
-    return body;
+      box.insertBefore(shrink(input), box.lastChild); return put(body, box);
+    }
+    const acts = el("div", "nt-acts"); acts.append(go); return put(body, acts);
   }
   function editView() {
     const body = el("div", "nt-body"), input = el("input");
@@ -824,52 +875,48 @@ function setupNote(ctx, el) {
     const go = button("sms-btn main", "저장", () => { status = "저장하는 중이에요…"; send({ type: "note_keep", id: edit.id, title: edit.title, text: edit.text }); });
     const fresh = () => { num.textContent = count(edit.text.length); go.disabled = !edit.title.trim() || !edit.text.trim() || (edit.title === edit.was.title && edit.text === edit.was.text); };
     const ta = area(edit.text, "노트 내용 고치기", "노트 내용", (v) => { edit.text = v; fresh(); });
-    fresh(); line.append(num); body.append(shrink(input), ta, line);
-    if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
-    if (ask?.kind === "drop") body.append(askBox("보관함에서 지울까요? 이미 채팅에 넣은 노트는 그대로 있어요.", button("sms-btn bad", "지우기", () => { send({ type: "note_drop", id: edit.id }); edit = ask = null; render(); }), cancel()));
-    else if (ask?.kind !== "leave") {
-      const acts = el("div", "nt-acts");
-      if (edit.id) acts.append(button("sms-btn bad", "지우기", () => { ask = { kind: "drop" }; render(); }));
-      acts.append(go); body.append(acts);
-    }
-    return body;
+    fresh(); line.append(num); const page = card(shrink(input), ta, line); page.classList.add("t"); body.append(page);
+    wrong(body);
+    if (ask?.kind === "drop") return put(body, askBox("보관함에서 지울까요? 이미 채팅에 넣은 노트는 그대로 있어요.", button("sms-btn bad", "지우기", () => { send({ type: "note_drop", id: edit.id }); edit = ask = null; render(); }), cancel()));
+    const acts = el("div", "nt-acts");
+    if (edit.id) acts.append(button("sms-btn bad", "지우기", () => { ask = { kind: "drop" }; render(); }));
+    acts.append(go); return put(body, acts);
   }
+  const addNew = () => startEdit({ id: "", title: "", text: "" });
   function boxView() {
     const body = el("div", "nt-body");
     if (!list.length) body.append(el("p", "", "자주 쓰는 노트를 보관해 두면 어느 채팅에서든 꺼내 쓸 수 있어요."));
-    const addRows = () => {
-      for (const n of list) {
-        const row = button("sms-row", undefined, () => startEdit(n)), box = el("div");
-        box.append(el("b", "", n.title), el("small", "", n.text.trim().split("\n")[0])); row.append(box); body.append(row);
-      }
-    };
-    if (status || error) { const p = el("p", "", error || status); p.setAttribute("role", "status"); if (error) p.style.color = "#d3283c"; body.append(p); }
-    const acts = el("div", "nt-acts"), tool = button("sms-btn", manage ? "애드온 관리 닫기" : "애드온 관리", () => { manage = !manage; status = error = ""; render(); });
-    tool.setAttribute("aria-expanded", String(manage));
-    acts.append(tool, button("sms-btn main", "+ 새 노트", () => startEdit({ id: "", title: "", text: "" })));
+    const s = status || error; if (s) { const p = el("p", "", error || status); p.setAttribute("role", "status"); if (error) p.style.color = "var(--lumiverse-danger,#e5484d)"; body.append(p); }
+    const tiles = el("div", "nt-tiles");
+    for (const n of list) {
+      const box = el("div", "nt-tile big"), b = button("open", undefined, () => startEdit(n), `‘${n.title}’ 고치기`);
+      b.append(el("b", "", n.title), el("small", "", gist(n))); box.append(b, button("nt-link", "꺼내 쓰기", () => pick(n), `‘${n.title}’ 꺼내 쓰기`)); tiles.append(box);
+    }
+    const more = button("nt-tile big new", undefined, addNew); more.innerHTML = ICON.plus; more.append(el("b", "", "새 노트")); tiles.append(more);
+    body.append(tiles);
+    const tool = button("sms-btn", manage ? "애드온 관리 닫기" : "애드온 관리", () => { manage = !manage; status = error = ""; render(); if (manage) { const b = root.querySelector(".nt-body"); b.scrollTop = b.scrollHeight; } });
+    tool.setAttribute("aria-expanded", String(manage)); body.append(tool);
+    if (manage) {
+      const all = el("div", "nt-acts nt-more");
+      all.append(button("sms-btn", "파일로 애드온 채우기", fillFrom), button("sms-btn", "애드온 가져오기", bring));
+      if (list.length) all.append(button("sms-btn", "애드온에 있는 노트 치우기", tidy));
+      if (canUndo) all.append(button("sms-btn", "채우기 되돌리기", () => { ask = { kind: "undo" }; status = error = ""; render(); }));
+      if (canReturn) all.append(button("sms-btn", "치운 노트 되살리기", () => { status = "되살리는 중이에요…"; send({ type: "note_tidy_undo" }); render(); }));
+      body.append(all);
+    }
     if (ask?.kind === "fill") {
       const a = ask.look.length, b = ask.notes.length, n = a + b, box = askBox(n ? `${[a && `애드온 ${a}개`, b && `보관함 노트 ${b}개`].filter(Boolean).join("와 ")}를 파일에 있는 자세한 글로 바꿀까요? 지금 글은 따로 보관해서 되돌릴 수 있어요.` : ask.same ? "이미 파일과 똑같아요. 바꿀 것이 없어요." : "이 파일에 맞는 애드온을 찾지 못했어요.", ...(n ? [button("sms-btn main", "모두 바꾸기", () => { const items = ask.items; ask = null; status = "바꾸는 중이에요…"; send({ type: "note_fill", items }); render(); })] : []), n ? cancel() : button("sms-btn", "닫기", () => { ask = null; render(); }));
       const names = el("ul", "nt-names"); for (const x of new Set([...ask.look, ...ask.notes])) names.append(el("li", "", x)); if (n) box.insertBefore(names, box.lastChild);
       if (ask.miss.length) box.insertBefore(el("p", "", `못 찾아서 그대로 두는 것: ${ask.miss.join(", ")}`), box.lastChild);
-      body.append(box); addRows(); return body;
+      return put(body, box);
     }
-    if (ask?.kind === "undo") { body.append(askBox("파일로 채우기 전 글로 되돌릴까요? 그 뒤에 직접 고친 글은 그대로 둬요.", button("sms-btn main", "되돌리기", () => { ask = null; status = "되돌리는 중이에요…"; send({ type: "note_fill_undo" }); render(); }), cancel())); addRows(); return body; }
+    if (ask?.kind === "undo") return put(body, askBox("파일로 채우기 전 글로 되돌릴까요? 그 뒤에 직접 고친 글은 그대로 둬요.", button("sms-btn main", "되돌리기", () => { ask = null; status = "되돌리는 중이에요…"; send({ type: "note_fill_undo" }); render(); }), cancel()));
     if (ask?.kind === "tidy") {
       const n = ask.tidy.length, box = askBox(n ? `애드온에도 있는 노트 ${n}개를 보관함에서 치울까요? 애드온은 그대로 있어요.` : "치울 노트가 없어요. 애드온과 제목이 같은 노트만 찾아요.", ...(n ? [button("sms-btn main", "치우기", () => { ask = null; status = "치우는 중이에요…"; send({ type: "note_tidy" }); render(); }), cancel()] : [button("sms-btn", "닫기", () => { ask = null; render(); })]));
       const names = el("ul", "nt-names"); for (const x of ask.tidy) names.append(el("li", "", x)); if (n) box.insertBefore(names, box.lastChild);
-      body.append(box); addRows(); return body;
+      return put(body, box);
     }
-    body.append(acts);
-    if (manage) {
-      const more = el("div", "nt-acts nt-more");
-      more.append(button("sms-btn", "파일로 애드온 채우기", fillFrom), button("sms-btn", "애드온 가져오기", bring));
-      if (list.length) more.append(button("sms-btn", "애드온에 있는 노트 치우기", tidy));
-      if (canUndo) more.append(button("sms-btn", "채우기 되돌리기", () => { ask = { kind: "undo" }; status = error = ""; render(); }));
-      if (canReturn) more.append(button("sms-btn", "치운 노트 되살리기", () => { status = "되살리는 중이에요…"; send({ type: "note_tidy_undo" }); render(); }));
-      body.append(more);
-    }
-    addRows();
-    return body;
+    return put(body);
   }
   // 가문 탭: 전역 애드온의 가문 글을 보기 좋게 보여 준다. 읽기만 한다.
   async function openFam(asked) {
@@ -894,10 +941,10 @@ function setupNote(ctx, el) {
   }
   function famView() {
     const body = el("div", "nt-body");
-    if (error) { const e = el("p", "", error); e.style.color = "#d3283c"; e.setAttribute("role", "alert"); body.append(e); }
-    if (famNeed) { const acts = el("div", "nt-acts"); acts.append(button("sms-btn main", "가문 불러오기", () => openFam(true))); body.append(el("p", "", "애드온에 적어 둔 가문을 여기서 바로 볼 수 있어요."), acts); return body; }
-    if (!fams) { if (!error) body.append(el("p", "", "가문을 불러오는 중이에요…")); return body; }
-    if (!fams.length) { body.append(el("p", "", "애드온에서 가문 글을 찾지 못했어요. 애드온 이름에 ‘가문’을 넣으면 여기에 나와요.")); return body; }
+    wrong(body);
+    if (famNeed) { const acts = el("div", "nt-acts"); acts.append(button("sms-btn main", "가문 불러오기", () => openFam(true))); body.append(el("p", "", "애드온에 적어 둔 가문을 여기서 바로 볼 수 있어요."), acts); return put(body); }
+    if (!fams) { if (!error) body.append(el("p", "", "가문을 불러오는 중이에요…")); return put(body); }
+    if (!fams.length) { body.append(el("p", "", "애드온에서 가문 글을 찾지 못했어요. 애드온 이름에 ‘가문’을 넣으면 여기에 나와요.")); return put(body); }
     if (famLink) { const acts = el("div", "nt-acts"); acts.append(button("sms-btn main", "켜 둔 애드온이랑 연결하기", linkFam)); body.append(el("p", "", "한 번만 허용하면, 페르소나에서 켜 둔 가문이 바로 나와요."), acts); }
     // 켜 둔 가문만 바로 보여 준다. 나머지는 맨 아래 버튼을 눌러야 나온다.
     const on = fams.filter((f) => f.on), now = famAll ? null : fams.find((f) => f.id === famId) || on[0] || (famLink ? null : fams.find((f) => f.def));
@@ -907,7 +954,7 @@ function setupNote(ctx, el) {
       if (on.length) body.append(button("sms-btn", "켜 둔 가문으로 돌아가기", () => go(on[0].id)));
       else body.append(el("p", "", famLink ? "아직 연결 전이라 어떤 가문이 켜져 있는지 몰라요." : `${famWho ? `‘${famWho}’ 페르소나에` : "이 채팅에"} 켜 둔 가문이 없어요. 아래에서 가문을 고르고 ‘이 방에 켜기’를 눌러 주세요.`));
       for (const f of fams.filter((x) => !x.on)) { const row = button("sms-row", undefined, () => go(f.id)), d = el("div"); d.append(el("b", "", f.title), el("small", "", f.sub || "")); row.append(d); body.append(row); }
-      return body;
+      return put(body);
     }
     if (!now.on && on.length) body.append(button("sms-btn", "켜 둔 가문으로 돌아가기", () => go(on[0].id)));
     if (now.on && on.length > 1) { const chips = el("div", "nt-chips"); for (const f of on) { const b = button("", f.title, () => go(f.id)); b.setAttribute("aria-pressed", String(f === now)); chips.append(b); } body.append(chips); }
@@ -933,7 +980,7 @@ function setupNote(ctx, el) {
     body.append(page);
     if (fams.length > 1) body.append(button("sms-btn", "다른 가문 보기", () => go("", true)));
     if (now.on && !now.why && !famLink) { const b = button("sms-btn", famBusy ? "바꾸는 중이에요…" : "이 방에서 끄기", () => setFam(now, false)); b.disabled = famBusy; body.append(b); }
-    return body;
+    return put(body);
   }
   async function allowed(reason) {
     try {
@@ -973,10 +1020,12 @@ function setupNote(ctx, el) {
 
   function render() {
     if (!open) return;
-    const old = root.querySelector("textarea"), pos = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd, old.scrollTop, old.getAttribute("aria-label")] : null;
+    const old = root.querySelector("textarea"), pos = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd, 0, old.getAttribute("aria-label")] : null;
+    const key = `${tab}/${edit ? edit.id : ""}/${!!edit}`, was = root.querySelector(".nt-body"), at = was && was.dataset.k === key ? was.scrollTop : 0;
     const win = el("div", "sms-win"), top = el("div", "sms-top");
     if (edit) top.append(icon("back", "보관함으로", () => { if (edit.title !== edit.was.title || edit.text !== edit.was.text) { ask = { kind: "leave", back: true }; render(); } else { edit = ask = null; error = ""; render(); } }));
-    top.append(el("h2", "", edit ? (edit.id ? "노트 고치기" : "새 노트") : "유저노트"), icon("x", "유저노트 닫기", close));
+    top.append(el("h2", "", edit ? (edit.id ? "노트 고치기" : "새 노트") : "유저노트")); if (!edit && tab === "box") top.append(icon("plus", "새 노트 쓰기", addNew));
+    top.append(icon("x", "유저노트 닫기", close));
     win.append(top);
     if (!edit) {
       const tabs = el("div", "nt-tabs"); tabs.setAttribute("role", "tablist");
@@ -985,17 +1034,20 @@ function setupNote(ctx, el) {
       }
       win.append(tabs);
     }
-    const body = edit ? editView() : tab === "box" ? boxView() : tab === "fam" ? famView() : chatView();
+    const view = edit ? editView() : tab === "box" ? boxView() : tab === "fam" ? famView() : chatView();
     if (ask?.kind === "leave") {
-      const back = ask.back;
-      body.append(askBox("저장하지 않은 내용이 있어요.", button("sms-btn main", "계속 쓰기", () => { ask = null; render(); }), button("sms-btn bad", "저장 안 하고 나가기", () => { ask = null; edit = null; error = ""; if (back) render(); else shut(); })));
-    }
-    win.append(body); root.replaceChildren(win);
+      const back = ask.back, body = view.querySelector(".nt-body");
+      const box = askBox("저장하지 않은 내용이 있어요.", button("sms-btn main", "계속 쓰기", () => { ask = null; render(); }), button("sms-btn bad", "저장 안 하고 나가기", () => { ask = null; edit = null; error = ""; if (back) render(); else shut(); }));
+      win.append(put(body, box));
+    } else win.append(view);
+    const had = root.contains(document.activeElement);
+    root.replaceChildren(win); grow(); if (had) root.focus({ preventScroll: true }); // 버튼이 새로 그려져도 Esc가 듣게 한다
+    const page = root.querySelector(".nt-body"); page.dataset.k = key; page.scrollTop = at;
     const now = root.querySelector("textarea");
-    if (pos && now && now.getAttribute("aria-label") === pos[3]) { now.focus({ preventScroll: true }); now.setSelectionRange(pos[0], pos[1]); now.scrollTop = pos[2]; }
+    if (pos && now && now.getAttribute("aria-label") === pos[3]) { now.focus({ preventScroll: true }); now.setSelectionRange(pos[0], pos[1]); }
   }
   const vv = window.visualViewport;
-  const fit = () => { if (!vv) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1, cut = window.innerHeight - vv.height > 120; root.style.height = cut ? `${vv.height / scale}px` : ""; root.style.bottom = cut ? "auto" : ""; root.style.top = cut ? `${vv.offsetTop / scale}px` : ""; };
+  const fit = () => { if (!vv) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1, cut = window.innerHeight - vv.height > 120; root.style.height = cut ? `${vv.height / scale}px` : ""; root.style.bottom = cut ? "auto" : ""; root.style.top = cut ? `${vv.offsetTop / scale}px` : ""; root.classList.toggle("cut", cut); if (open) grow(); };
   vv?.addEventListener("resize", fit); vv?.addEventListener("scroll", fit);
   root.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); e.stopPropagation(); });
   root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); });
