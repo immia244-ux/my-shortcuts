@@ -216,6 +216,8 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .sms.note .nt-fam h3{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*1.2)}
 .sms.note .nt-fam h3 small,.sms.note .nt-body .nt-fam .nt-sub{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*.9)}
 .sms.note .nt-body .nt-fam p:not(.nt-sub){font-size:inherit}
+.sms.tx .sms-log,.sms.tx .sms-list,.sms.tx .tx-info{zoom:var(--msc-k,1)}
+.tx h2.big{font-size:calc(32px*var(--msc-k,1))}
 body:has(.msc-panel:not([hidden])) [data-component="ScrollToBottom"]{visibility:hidden}
 [class*="_addonCard_"] textarea[class*="_addonContent_"]{min-height:200px;max-height:52vh;max-height:52dvh;field-sizing:content;padding:12px 14px;font-size:16px;line-height:1.65}
 [class*="_addonCard_"] input[class*="_addonLabelInput_"]{min-height:40px;font-size:16px}
