@@ -1,11 +1,11 @@
 // 내 단축어: 입력창 위에 뜨는 목록, 추가/수정 화면
 const CSS = `
 .msc-panel{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;overflow:hidden;
- max-height:min(430px,calc(52dvh / var(--lumiverse-ui-scale,1)));border:1px solid var(--lumiverse-border,#8883);border-radius:16px;
+ max-height:var(--msc-h,min(430px,calc(52dvh / var(--lumiverse-ui-scale,1))));border:1px solid var(--lumiverse-border,#8883);border-radius:16px;
  background:var(--lumiverse-bg-elevated,#1c1c1e);color:var(--lumiverse-text,#eee);box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)));line-height:1.45;text-align:left}
 .msc-panel[hidden]{display:none}
 .msc-panel *{box-sizing:border-box}
-.msc-list{overflow-y:auto;overscroll-behavior:contain;padding:6px;flex:1 1 auto;min-height:0}
+.msc-list{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:6px;flex:1 1 auto;min-height:0}
 .msc-row{display:flex;align-items:center;border-radius:11px}
 .msc-row[data-on]{background:var(--lumiverse-fill,rgba(128,128,128,.14))}
 .msc-pick{flex:1;min-width:0;display:flex;align-items:center;gap:9px;min-height:36px;padding:0 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -97,7 +97,7 @@ html[data-theme-mode="dark"] .sms .sms-btn.bad{color:#ff8a98}
 .sms-in .go:disabled{opacity:.45;cursor:default}
 .sms button:focus-visible,.sms input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 @media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
-.sms.tx{--b:#fff;--h:rgba(249,249,251,.98);--t:#0b0b0d;--m:#6c6c73;--l:#d9d9de;--o:#e7e7ec;--p:#0a70eb;--pt:#fff;--f:#f1f1f4;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard",system-ui,sans-serif;font-size:16.5px;line-height:1.34}
+.sms.tx{--b:#fff;--h:rgba(249,249,251,.98);--t:#0b0b0d;--m:#6c6c73;--l:#d9d9de;--o:#e7e7ec;--p:#0a70eb;--pt:#fff;--f:#f1f1f4;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard",system-ui,sans-serif;font-size:14.5px;line-height:1.34}
 html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9;--m:#98989f;--l:#2b2b2f;--o:#28282c;--p:#0a70eb;--f:#1c1c1f}
 .tx .sms-win{position:relative}
 .tx-top{flex:none;position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:start;padding:8px 6px 9px;background:var(--h);border-bottom:1px solid var(--l)}
@@ -105,10 +105,10 @@ html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9
 .tx-top .sms-ib:last-child{justify-self:end}
 .tx-top .sms-ib svg{width:25px;height:25px}
 .tx-who{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:44px;padding:0 4px;border:0;background:transparent;cursor:pointer}
-.tx-who span:last-child{display:flex;align-items:center;gap:1px;max-width:100%;font-size:13px;line-height:1.3}
+.tx-who span:last-child{display:flex;align-items:center;gap:1px;max-width:100%;font-size:12px;line-height:1.3}
 .tx-who svg{width:12px;height:12px;fill:none;stroke:var(--m);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .tx .sms-log{gap:2px;padding:12px 16px 8px}
-.tx .sms-b{position:relative;max-width:76%;padding:7px 13px 8px;border-radius:19px;font-size:16.5px;line-height:1.32;z-index:0}
+.tx .sms-b{position:relative;max-width:76%;padding:7px 13px 8px;border-radius:19px;font-size:15px;line-height:1.32;z-index:0}
 .tx .sms-b.me{background:var(--p);color:#fff}
 .tx .sms-b.end{margin-bottom:9px}
 .tx .sms-b.end::before,.tx .sms-b.end::after{content:"";position:absolute;bottom:0;height:17px;z-index:-1}
@@ -117,7 +117,7 @@ html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9
 .tx .sms-b.me.end::before{left:auto;right:-6px;background:var(--p);border-radius:0 0 0 15px}
 .tx .sms-b.me.end::after{left:auto;right:-9px;border-radius:0 0 0 9px}
 .tx .sms-b em{display:none}
-.tx-ko{align-self:flex-start;max-width:80%;margin:1px 0 6px 13px;font-size:14px;line-height:1.45;color:var(--m)}
+.tx-ko{align-self:flex-start;max-width:80%;margin:1px 0 6px 13px;font-size:12.5px;line-height:1.45;color:var(--m)}
 .tx-ko.r{align-self:flex-end;margin:1px 13px 6px 0;text-align:right}
 .tx .sms-seen{margin:-4px 4px 8px;font-size:12px;font-weight:600}
 .tx .sms-note{margin:4px 0 12px;font-size:12.5px}
@@ -129,7 +129,9 @@ html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9
 html[data-theme-mode="dark"] .tx .sms-acts button{color:#4b9bff}
 html[data-theme-mode="dark"] .tx .sms-acts .bad{color:#ff7a88}
 .tx .sms-in{position:relative;padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));border-top:0}
-.tx .sms-in textarea{height:40px;padding:8px 46px 8px 15px;border-radius:21px;background:transparent;font-size:16.5px;line-height:22px}
+.tx .sms-in textarea{height:40px;padding:9px 46px 9px 15px;border-radius:21px;background:transparent;font-size:max(13px,calc(15px*var(--msc-k,1)))!important;line-height:20px}
+.sms.tx[data-kb] .sms-in,.sms.tx[data-kb] .sms-add{padding-bottom:10px}
+.sms.tx[data-kb] .sms-in .go{bottom:10px}
 .tx .sms-in textarea::placeholder{color:var(--m)}
 .tx .sms-in textarea:focus{border-color:var(--l);box-shadow:none}
 .tx .sms-in .go{position:absolute;right:14px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:40px;height:40px;background:transparent}
@@ -138,11 +140,11 @@ html[data-theme-mode="dark"] .tx .sms-acts .bad{color:#ff7a88}
 .tx .sms-in .go:disabled{display:none}
 .tx-h{flex:none;display:flex;align-items:center;justify-content:flex-end;padding:8px 6px 0}
 .tx-h .sms-ib{color:var(--p)}
-.tx h2.big{flex:none;margin:0;padding:0 18px 8px;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.tx h2.big{flex:none;margin:0;padding:0 18px 8px;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
 .tx .sms-row{position:relative;gap:12px;padding:9px 18px 10px}
 .tx .sms-row::after{content:"";position:absolute;left:82px;right:0;bottom:0;height:1px;background:var(--l)}
-.tx .sms-row b{font-size:16.5px}
-.tx .sms-row small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:14.5px;line-height:1.35}
+.tx .sms-row b{font-size:15px}
+.tx .sms-row small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:13px;line-height:1.35}
 .tx .sms-row>svg{flex:none;width:15px;height:15px;fill:none;stroke:var(--m);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 .tx .sms-av{background-color:#8f94a3}
 .tx .sms-av.s{width:50px;height:50px;font-size:20px}
@@ -154,10 +156,12 @@ html[data-theme-mode="dark"] .tx .sms-acts .bad{color:#ff7a88}
 .tx-card{margin:14px 0;border-radius:14px;background:var(--b);overflow:hidden}
 html[data-theme-mode="dark"] .tx-info{background:#000}
 html[data-theme-mode="dark"] .tx-card{background:#1c1c1f}
-.tx-card>*{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:9px 16px;border:0;border-bottom:1px solid var(--l);background:transparent;text-align:left;font-size:16px;cursor:pointer}
+.tx-card>*{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:9px 16px;border:0;border-bottom:1px solid var(--l);background:transparent;text-align:left;font-size:15px;cursor:pointer}
 .tx-card>:last-child{border-bottom:0}
 .tx-card span{flex:1}
-.tx-card small{display:block;margin-top:1px;font-size:13px;color:var(--m)}
+.tx .sms-add input{font-size:14px!important}
+.tx-card>button,.tx-card b{font-size:15px}
+.tx-card small{display:block;margin-top:1px;font-size:12px;color:var(--m)}
 .tx-card .bad{color:#d3283c}
 html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .tx-card input{appearance:none;flex:none;position:relative;width:50px;height:30px;margin:0;border-radius:99px;background:#b4b4bb;cursor:pointer}
@@ -217,7 +221,7 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .sms.note .nt-fam h3 small,.sms.note .nt-body .nt-fam .nt-sub{font-size:calc(var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)))*.9)}
 .sms.note .nt-body .nt-fam p:not(.nt-sub){font-size:inherit}
 .sms.tx .sms-log,.sms.tx .sms-list,.sms.tx .tx-info{zoom:var(--msc-k,1)}
-.tx h2.big{font-size:calc(32px*var(--msc-k,1))}
+.tx h2.big{font-size:calc(27px*var(--msc-k,1))}
 body:has(.msc-panel:not([hidden])) [data-component="ScrollToBottom"]{visibility:hidden}
 [class*="_addonCard_"] textarea[class*="_addonContent_"]{min-height:200px;max-height:52vh;max-height:52dvh;field-sizing:content;padding:12px 14px;font-size:16px;line-height:1.65}
 [class*="_addonCard_"] input[class*="_addonLabelInput_"]{min-height:40px;font-size:16px}
@@ -559,7 +563,7 @@ function setupSms(ctx, el) {
   }
   // 휴대폰 키보드가 올라오면 그만큼 줄인다
   const vv = window.visualViewport;
-  const fitView = () => { if (!vv) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1; const cut = window.innerHeight - vv.height > 120; root.style.height = cut ? `${vv.height / scale}px` : ""; root.style.bottom = cut ? "auto" : ""; root.style.top = cut ? `${vv.offsetTop / scale}px` : ""; const log = root.querySelector(".sms-log"); if (cut && log) log.scrollTop = log.scrollHeight; };
+  const fitView = () => { if (!vv) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1; const cut = window.innerHeight - vv.height > 120; root.toggleAttribute("data-kb", cut); root.style.height = cut ? `${vv.height / scale}px` : ""; root.style.bottom = cut ? "auto" : ""; root.style.top = cut ? `${vv.offsetTop / scale}px` : ""; const log = root.querySelector(".sms-log"); if (cut && log) log.scrollTop = log.scrollHeight; };
   vv?.addEventListener("resize", fitView);
   const onPhone = (e) => {
     const hit = e.composedPath().find((n) => n instanceof Element && n.getAttribute("data-ph") === "sms");
@@ -1096,6 +1100,21 @@ export function setup(ctx) {
   }
   function back() { view = "list"; browse = true; form = null; error = ""; pending = null; menuId = null; render(); }
 
+  // 화면에 남은 자리만큼만 크게 연다. 키보드가 올라오면 줄어들고, 넘치는 단축어는 목록 안에서 밀어 본다
+  let fitted = 0;
+  const late = [];
+  function fit() {
+    if (view === "closed" || !panel.isConnected) return;
+    const area = panel.closest('[data-component="InputArea"]') || field()?.closest('[data-component="InputArea"]'); if (!area) return;
+    const box = area.getBoundingClientRect(), k = area.offsetHeight ? box.height / area.offsetHeight || 1 : 1, chat = area.closest('[data-component="ChatView"]'), top = Math.max(0, chat ? chat.getBoundingClientRect().top : 0);
+    let head = top; for (const n of chat?.querySelectorAll('[data-spindle-mount="chat_column_top"] *') || []) { const r = n.getBoundingClientRect(); if (r.height && r.bottom <= top + 90 * k) head = Math.max(head, r.bottom); }
+    const room = (from) => (box.top - from) / k - 16, h = Math.round(Math.max(120, Math.min(480, room(head) >= 200 ? room(head) : room(top))));
+    if (h !== fitted) { fitted = h; panel.style.setProperty("--msc-h", `${h}px`); if (view === "list") panel.querySelector("[data-on]")?.scrollIntoView({ block: "nearest" }); }
+  }
+  function refit() { fit(); for (const t of late.splice(0)) clearTimeout(t); if (view !== "closed") for (const ms of [60, 200, 450]) late.push(setTimeout(fit, ms)); }
+  const keyboard = new MutationObserver(refit); keyboard.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
+  window.visualViewport?.addEventListener("resize", refit); window.addEventListener("resize", refit);
+
   function render() {
     panel.hidden = view === "closed";
     slash.toggleAttribute("data-on", view !== "closed");
@@ -1110,6 +1129,7 @@ export function setup(ctx) {
     panel.replaceChildren(...parts);
     const list = panel.querySelector(".msc-list");
     if (list) list.scrollTop = scroll;
+    refit();
   }
   function openForm() { panel.querySelector("[data-first]")?.focus(); }
 
@@ -1189,6 +1209,7 @@ export function setup(ctx) {
     document.removeEventListener("pointerdown", onOutside, true);
     for (const off of offs) off();
     clearTimeout(askTimer);
+    keyboard.disconnect(); window.visualViewport?.removeEventListener("resize", refit); window.removeEventListener("resize", refit); for (const t of late) clearTimeout(t);
     for (const h of menus) { try { h.destroy(); } catch { /* 이미 정리됨 */ } }
     size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); panel.remove(); slash.remove();
   };
