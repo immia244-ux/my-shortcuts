@@ -1021,18 +1021,20 @@ const REDDIT = `상태창에 r/학교이름이 있으면, 그 줄은 지금 장�
 좋은 예: student section sold out?? i'm a SENIOR and i'm watching the opener from my couch`;
 const redditEn = (t) => t.replace(/상태창에 r\/학교이름이나 레딧 줄이 있으면[\s\S]*?(?:\n(?:나쁜|좋은) 예:[^\n]*)+/g, REDDIT).replace(/^([ \t]*-?[ \t]*r\/[^\n:：]{1,20}[:：][^\n]*?)한국어로/gm, "$1영어로");
 export function englishPhone(messages) {
-  let hit = false;
+  let hit = false, sub = "", school = false;
   if (!messages.some((m) => m.role === "system" && !m.__isChatHistory && typeof m.content === "string" && /```PHONE[ \t]*\n/.test(m.content))) return messages;
   const out = messages.map((m) => (m.role === "system" && !m.__isChatHistory && typeof m.content === "string" ? { ...m, content: redditEn(m.content) } : m)).map((m) => {
     if (hit || m.role !== "system" || typeof m.content !== "string" || m.__isChatHistory) return m;
     const f = /```PHONE[ \t]*\n([\s\S]*?)```/.exec(m.content);
-    if (!f) return m;
-    hit = true;
+    // 이 이야기의 상태창이 우리가 아는 모양일 때만 바꾼다. 이미 영어거나 줄 구성이 다르면 카드에 적힌 그대로 둔다
+    if (!f || !/^[ \t]*함께[ \t]*[:：]/m.test(f[1]) || !/^[ \t]*문자[ \t]*[:：]/m.test(f[1])) return m;
+    hit = true; const board = /^[ \t]*(r\/[^\s:：]+|레딧)[ \t]*[:：]([^\n]*)/m.exec(f[1]);
+    if (board) { sub = /^r\/[A-Za-z]\w*$/.test(board[1]) ? board[1] : "r/subreddit"; school = /학교|학생|대학|school|campus/i.test(board[1] + board[2]); }
     const turn = /[ㅣ｜|]\s*(T-[^\n]*)/.exec(f[1])?.[1].trim();
-    const form = `\`\`\`PHONE\nThu, Sep 3ㅣ10:09 PMㅣplace${turn ? `ㅣ${turn}` : ""}\nr/BSU: title of the top post on the school subreddit right now\nWith: Name - what they're wearing - what they're doing right now\nText: Sender - "the text"\nPlans: day, time and place of the next plan\n\`\`\``;
-    return { ...m, content: m.content.slice(0, f.index) + form + m.content.slice(f.index + f[0].length) + "\n\n[휴대폰 상태창은 영어로]\n- PHONE 상태창 안은 모두 영어로만 쓴다. 한국어, 한국어 뜻풀이, 괄호 번역을 넣지 않는다. 지난 답장의 상태창이 한국어였어도 따라 하지 않는다.\n- 줄 이름은 r/BSU, With, Text, Plans를 그대로 쓴다. 위에서 말한 함께는 With, 문자는 Text, 일정은 Plans다. 해당하는 것이 없으면 None이라고 쓴다.\n- 날짜는 Thu, Sep 3, 시각은 10:09 PM처럼 쓴다. 인물 이름은 설정에 적힌 영어 이름으로 쓴다.\n- 레딧 제목은 실제 미국 대학생이 올린 글처럼 영어 슬랭으로 쓴다. 한국어 제목은 쓰지 않는다.\n- 본문의 지문과 대사는 평소 형식 그대로 쓴다." };
+    const form = `\`\`\`PHONE\nThu, Sep 3ㅣ10:09 PMㅣplace${turn ? `ㅣ${turn}` : ""}\n${sub ? `${sub}: title of the top post on ${school ? "the school" : "that"} subreddit right now\n` : ""}With: Name - what they're wearing - what they're doing right now\nText: Sender - "the text"\nPlans: day, time and place of the next plan\n\`\`\``;
+    return { ...m, content: m.content.slice(0, f.index) + form + m.content.slice(f.index + f[0].length) + "\n\n[휴대폰 상태창은 영어로]\n- PHONE 상태창 안은 모두 영어로만 쓴다. 한국어, 한국어 뜻풀이, 괄호 번역을 넣지 않는다. 지난 답장의 상태창이 한국어였어도 따라 하지 않는다.\n- 줄 이름은 " + (sub ? sub + ", " : "") + "With, Text, Plans를 그대로 쓴다. 위에서 말한 함께는 With, 문자는 Text, 일정은 Plans다. 해당하는 것이 없으면 None이라고 쓴다.\n- 날짜는 Thu, Sep 3, 시각은 10:09 PM처럼 쓴다. 인물 이름은 설정에 적힌 영어 이름으로 쓴다." + (sub ? "\n- 레딧 제목은 " + (school ? "실제 미국 대학생이" : "그 게시판의 실제 이용자가") + " 올린 글처럼 영어 슬랭으로 쓴다. 한국어 제목은 쓰지 않는다." : "") + (sub === "r/subreddit" ? "\n- r/subreddit 자리에는 이 이야기와 장면에 어울리는 게시판 이름을 넣는다." : "") + "\n- 본문의 지문과 대사는 평소 형식 그대로 쓴다." };
   });
-  if (hit) out.push({ role: "system", content: "[상태창 마지막 확인]\nPHONE 상태창을 쓸 때 r/BSU 제목까지 모두 영어로 쓴다. 지난 답장의 레딧 제목이 한국어였어도 이번부터 영어로 쓴다.\n예: r/BSU: [RANT] whoever keeps stealing my parking spot by the gym i WILL find you 💀" });
+  if (hit) out.push({ role: "system", content: sub ? `[상태창 마지막 확인]\nPHONE 상태창을 쓸 때 ${sub === "r/subreddit" ? "레딧" : sub} 제목까지 모두 영어로 쓴다. 지난 답장의 레딧 제목이 한국어였어도 이번부터 영어로 쓴다.\n예: ${sub === "r/subreddit" ? "r/AskNYC" : sub}: [RANT] whoever keeps stealing my parking spot by the gym i WILL find you 💀` : "[상태창 마지막 확인]\nPHONE 상태창은 모두 영어로 쓴다." });
   return out;
 }
 // 사진 표시([[인물:사진]])를 쓰는 카드에서, 사진이 맨 위에 몰리지 않게 자리를 정해 준다
@@ -1076,6 +1078,12 @@ const mapText = (content, fn) =>
     : Array.isArray(content) ? content.map((p) => (p && p.type === "text" && typeof p.text === "string" ? { ...p, text: fn(p.text) } : p))
       : content;
 
+// 처음부터 들어 있던 /레딧은 BLITZ 학교 게시판으로 적혀 있다. 다른 이야기에서는 그 이야기의 게시판으로 바꿔 전달한다. 저장된 단축어는 그대로다
+export function boardText(text, messages) {
+  if (!/^r\/BSU에 지금 올라온 글/.test(text) || messages.some((m) => typeof m.content === "string" && /\bBSU\b|Briarstone|브라이어스톤/i.test(m.content))) return text;
+  let sub = ""; for (const m of [...messages].reverse()) if (m.role === "assistant" && typeof m.content === "string" && (sub = /```[ \t]*PHONE[^\n]*\n(?:[^\n]*\n)*?[ \t]*(r\/[A-Za-z]\w*)[ \t]*[:：]/i.exec(m.content)?.[1] || "")) break;
+  return text.replace("r/BSU에", sub ? `${sub}에` : "이 이야기와 어울리는 레딧 게시판에").replace("실제 대학생 커뮤니티 말투로", "그 게시판 실제 이용자 말투로");
+}
 export async function expand(messages, list, resolve) {
   const re = matcher(list);
   if (!re) return messages;
@@ -1103,7 +1111,7 @@ export async function expand(messages, list, resolve) {
   if (!used.length) return out;
   const body = [];
   for (const item of used) {
-    const text = item.content.replace(/\{\{user\}\}|\{user\}/gi, "{{user}}").replace(/\{\{char\}\}|\{char\}/gi, "등장인물들");
+    const text = boardText(item.content, messages).replace(/\{\{user\}\}|\{user\}/gi, "{{user}}").replace(/\{\{char\}\}|\{char\}/gi, "등장인물들");
     body.push(`## ${item.name}\n${await resolve(text)}`);
   }
   out.push({
