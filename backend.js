@@ -456,6 +456,25 @@ export function tick(t, now, step) {
 // ===== 반응, 사진, 쓰다 만 문자 =====
 const FEEL = { heart: "하트", up: "좋아요", down: "싫어요", haha: "하하", wow: "느낌표", q: "물음표" };
 const feelOf = (v) => Object.keys(FEEL).find((k) => FEEL[k] === v || k === v) || "";
+// ===== 시즌마다 다른 사진 =====
+// [[SH_줄리안:연회]]처럼 이름 앞에 머리글자를 붙인 사진 묶음이 있다. 지금 카드가 쓰는 묶음만 골라, 머리글자를 떼고 보통 사진처럼 쓴다
+const PRE = /\[\[\s*([A-Z][A-Z0-9]{0,5}_)[가-힣]/, prefixes = new Map();
+export function withSet(rules, pre) {
+  const mine = [], plainOnes = [];
+  for (const x of rules || []) {
+    const m = /^\\\[\\\[([A-Z][A-Z0-9]{0,5}_)([가-힣]{1,10})(?:\[ \]\*|\\s\*)?:(?:\[ \]\*|\\s\*)?([^\\\]\[]{1,20})/.exec(String(x?.find_regex || ""));
+    if (!m) { plainOnes.push(x); continue; }
+    if (m[1] !== pre) continue; const who = m[2], tag = m[3].trim();
+    mine.push({ ...x, name: `${who} ${tag}`, find_regex: `\\[\\[${who}:[ ]*${tag}\\]\\]`, replace_string: String(x.replace_string || "").replace(/^!\[[^\]]*\]/, `![${who}]`) });
+  }
+  return mine.length ? [...mine, ...plainOnes.filter((x) => /프로필/.test(String(x?.name || "")))] : plainOnes;
+}
+async function prefixOf(userId, chatId) {
+  const key = `${userId}:${chatId}`, old = prefixes.get(key); if (old && Date.now() - old.at < 60000) return old.v; let v = "";
+  try { const b = await spindle.assemble({ chatId, generationType: "quiet", blocks: [block("prompt", { content: "{{charPrompt}}" })] }, userId); v = PRE.exec((b?.messages || []).map((m) => (typeof m.content === "string" ? m.content : "")).join("\n"))?.[1] || ""; } catch { /* 대화에서 찾는다 */ }
+  if (!v) try { for (const m of [...(await spindle.chat.getMessages(chatId, { tail: 30 }))].reverse()) if ((v = PRE.exec(String(m.content || ""))?.[1] || "")) break; } catch { /* 머리글자 없이 쓴다 */ }
+  prefixes.set(key, { at: Date.now(), v }); return v;
+}
 // 정규식에 넣어 둔 [[인물:사진]] 가운데 이 사람이 보낼 수 있는 사진
 export function album(rules, name) {
   const out = {};
@@ -468,7 +487,7 @@ export function album(rules, name) {
   return out;
 }
 async function albumOf(userId, chatId, name, characterId) {
-  try { return album(await spindle.regex_scripts.getActive({ target: "display", chatId, characterId: characterId || undefined, userId }), name); } catch { return {}; }
+  try { return album(withSet(await spindle.regex_scripts.getActive({ target: "display", chatId, characterId: characterId || undefined, userId }), await prefixOf(userId, chatId)), name); } catch { return {}; }
 }
 export function parseDrafts(raw) {
   const out = [];
@@ -499,10 +518,15 @@ export function scan(messages, me, en, call) {
   }
   return { names: [...count].sort((a, b) => b[1] - a[1]).map((x) => x[0]).slice(0, 14), texts };
 }
+const EN_KO = /^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?(?:[A-Za-z ]{3,20}:[ \t]*)?\**([A-Z][A-Za-z'’-]{1,19})(?:[ \t]+[A-Za-z .'’-]{1,40})?\**[ \t]*[(（]([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?[)）]\**[ \t]*,[ \t]*\d{1,3}\b/gm;
+const KO_EN = /^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[|｜ㅣ][ \t]*\**([A-Z][A-Za-z'’-]{1,19})(?:[ \t]+[A-Za-z .'’-]{1,40})?\**[ \t]*$/gm;
 // 카드와 가문 글에서 "클로이 하퍼 (Chloe Harper)", "장남 · 알레산드로 벨리니 (Alessandro)" 같은 줄을 찾아 영어 이름을 익힌다
 export function english(text) {
   const out = {};
   for (const m of String(text || "").matchAll(/^[ \t]*(?:#{1,5}[ \t]+|[-*•][ \t]*)?(?:[가-힣0-9 ]{1,12}·[ \t]*)?\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?\**[ \t]*[(（]([A-Z][A-Za-z'’-]{1,19})[^()（）\n]{0,40}[)）]/gm)) if (!out[m[1]]) out[m[1]] = m[2];
+  for (const m of String(text || "").matchAll(KO_EN)) if (!out[m[1]]) out[m[1]] = m[2];
+  // "Julian Somerset (줄리안), 31."처럼 영어 이름이 앞에 오는 줄
+  for (const m of String(text || "").matchAll(EN_KO)) if (!out[m[2]]) out[m[2]] = m[1];
   return out;
 }
 // "장남 · 이름" 줄에 적힌 내 가족
@@ -519,6 +543,12 @@ export function calls(text, others = []) {
   for (const m of String(text || "").matchAll(/^[ \t]*(외?할아버지|외?할머니|아버지|어머니)[ \t]*·[ \t]*([가-힣]{1,10})(?=[ \t(（]|$)/gm)) { const k = roleOf(m[1]); (found[k] ||= new Set()).add(m[2]); }
   // 할머니가 둘이거나 학교에 같은 이름이 있으면 누구인지 헷갈리므로 묶지 않는다
   for (const [k, v] of Object.entries(found)) { const [n] = v; if (v.size === 1 && !others.includes(n)) out[n] = k; }
+  return out;
+}
+// 어머니 이름이 작품 속 인물과 같으면 한 사람으로 섞이지 않게 Mom이라는 연락처를 따로 둔다
+export function twins(text, others = []) {
+  const out = {};
+  for (const m of String(text || "").matchAll(/^[ \t]*(외?할아버지|외?할머니|아버지|어머니)[ \t]*·[ \t]*([가-힣]{1,10})((?:[ \t]+[가-힣]+)*)/gm)) if (others.includes(m[2])) { const k = roleOf(m[1]); if (k && !out[k]) out[k] = { name: m[2], full: (m[2] + m[3]).trim(), ko: m[1] }; }
   return out;
 }
 // 휴대폰 화면에 영어로 뜬 이름을 원래 연락처 이름으로 바꾼다
@@ -588,6 +618,9 @@ export function cast(text) {
   for (const m of String(text || "").matchAll(/^[ \t]*#{1,5}[ \t]+\**([가-힣]{1,10})(?:[ \t]+[가-힣 \t]{1,20})?[ \t]*[(（][A-Za-z][A-Za-z .'’-]*[)）]/gm)) if (!out.includes(m[1])) out.push(m[1]);
   // "[사진]" 목록의 "이름: 기본, 파티…" 줄에서도 찾는다
   for (const m of String(text || "").matchAll(/^[ \t]*(?:[-*][ \t]*)?([가-힣]{1,10})[ \t]*[:：][ \t]*기본[ \t]*,/gm)) if (!out.includes(m[1])) out.push(m[1]);
+  // 이름과 나이를 적은 줄, "한글 | English" 줄에서도 찾는다
+  for (const m of String(text || "").matchAll(EN_KO)) if (!out.includes(m[2])) out.push(m[2]);
+  for (const m of String(text || "").matchAll(KO_EN)) if (!out.includes(m[1])) out.push(m[1]);
   return out.slice(0, 20);
 }
 export function splitKo(line) {
@@ -679,7 +712,7 @@ async function sendPhotos(userId, chatId, characterId, names, sessionId) {
   if (!names.length) return;
   const opt = sessionId ? { frontendSessionId: sessionId } : undefined;
   try {
-    const rules = await spindle.regex_scripts.getActive({ target: "display", chatId, characterId: characterId || undefined, userId });
+    const rules = withSet(await spindle.regex_scripts.getActive({ target: "display", chatId, characterId: characterId || undefined, userId }), await prefixOf(userId, chatId));
     const map = pickPhotos(rules, names);
     if (Object.keys(map).length) spindle.sendToFrontend({ type: "sms_photos", chatId, map }, userId, opt);
   } catch (e) {
@@ -709,6 +742,15 @@ async function scene(userId, chatId) {
   const setting = `${mine ? `[${me}]\n${mine}\n\n` : ""}${story.trim()}`.slice(0, 24000) + (note ? `\n\n${note}` : "");
   return { me, messages, data, setting };
 }
+// 이름이 같은 가족과 인물을 AI가 헷갈리지 않게 한 줄 적어 준다
+export function twinLine(setting, name, me) {
+  const all = twins(setting, cast(setting));
+  for (const [k, v] of Object.entries(all)) {
+    if (roleOf(name) === k) return `\n- 여기서 ${name}은 ${me}의 ${v.ko} ${v.full}다. 작품에 나오는 ${v.name}와는 이름만 같은 다른 사람이다.`;
+    if (name === v.name) return `\n- 여기서 ${name}는 작품에 나오는 그 인물이다. ${me}의 ${v.ko} ${v.full}와는 이름만 같은 다른 사람이고, 가족이 아니다.`;
+  }
+  return "";
+}
 async function askReply(userId, chatId, name, t, photos, tease) {
   const { me, messages, data, setting } = await scene(userId, chatId), real = t.items.filter((x) => !x.ghost);
   t = { ...t, items: real };
@@ -723,7 +765,7 @@ async function askReply(userId, chatId, name, t, photos, tease) {
   let turns = 0;
   for (let i = t.items.length - 1; i >= 0; i--) { const x = t.items[i]; if (x.seen || (i < cut && x.text && isBye(x.text) && !/^(?:ok|k|bet|cool|sure|fine|alright)/i.test(x.text))) break; if (x.me && (i === 0 || !t.items[i - 1].me)) turns++; }
   const pace = bye ? `\n[이번 문자]\n${josa(me, "이", "가")} 대화를 마치려 한다. 짧은 인사 한 줄로 끝낸다. 질문, 새 이야기, 새 약속, 붙잡는 말, 놀리는 말을 덧붙이지 않는다.`
-    : turns >= 7 ? `\n[이번 문자]\n꽤 오래 주고받았다. 새 화제를 꺼내지 않고 하던 이야기를 매듭짓는다. 할 말이 남지 않았으면 ${josa(name, "이", "가")} 먼저 훈련, 수업, 잠 같은 실제 사정으로 짧게 인사하고 끝낸다.` : "";
+    : turns >= 7 ? `\n[이번 문자]\n꽤 오래 주고받았다. 새 화제를 꺼내지 않고 하던 이야기를 매듭짓는다. 할 말이 남지 않았으면 ${josa(name, "이", "가")} 먼저 일, 약속, 잠 같은 실제 사정으로 짧게 인사하고 끝낸다.` : "";
   const caught = tease?.length ? `\n[들킴]\n${josa(name, "은", "는")} 방금 문자를 쓰다가 지웠다. 지운 글: ${tease.map((x) => `"${x.text.replace(/~~/g, "")}"`).join(", ")}\n${josa(me, "은", "는")} 쓰는 중 표시가 떴다 사라진 것만 봤고 내용은 모른다. ${josa(name, "은", "는")} 내용을 그대로 털어놓지 않고, 자기 성격대로 둘러대거나 발뺌하거나 말을 돌린다.` : "", shots = Object.keys(photos || {});
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120000);
@@ -732,8 +774,9 @@ async function askReply(userId, chatId, name, t, photos, tease) {
       userId, signal: controller.signal, parameters: { max_tokens: 4000 },
       messages: [
         { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. ${josa(name, "이", "가")} ${me}에게 휴대폰으로 보내는 문자만 쓴다.
-- ${name}의 성격, 말투, 지금 기분, ${me}와의 관계를 그대로 살린다. 무조건 다정하거나 편들지 않는다.
-- 실제 미국 대학생이 보내는 문자처럼 쓴다. 짧게 끊고 소문자, 줄임말, 오타를 섞는다. 다만 ${name}의 평소 말투와 성격에 맞는 만큼만 쓰고, 이모지도 그럴 사람만 쓴다.
+- ${name}의 성격, 말투, 지금 기분, ${me}와의 관계를 그대로 살린다. 무조건 다정하거나 편들지 않는다.${twinLine(setting, name, me)}
+- 인물의 나이, 직업, 사는 곳은 [작품 설정]에 적힌 지금을 따른다. 학생이라고 적혀 있지 않으면 수업, 시험, 기숙사, 캠퍼스 이야기를 하지 않는다. ${josa(me, "을", "를")} 학생이나 어린아이처럼 대하지 않는다. 설정에 연도가 있으면 가족의 나이도 그 연도에 맞춰 생각한다.
+- 실제 미국에서 주고받는 문자처럼 쓴다. 짧게 끊고 소문자, 줄임말, 오타를 섞는다. 다만 ${name}의 평소 말투와 성격에 맞는 만큼만 쓰고, 이모지도 그럴 사람만 쓴다.
 - ${josa(me, "이", "가")} 방금 보낸 말에 먼저 답한다. 질문에는 답하고 농담은 받아친다. 관심이 있으면 되묻는다. 다만 실제 문자처럼 끝이 있다. 용건이 끝나면 질문이나 새 얘기를 붙이지 않고 거기서 멈춘다. 두 번 가운데 한 번은 질문도 약속도 도발도 없이 끝낸다.
 - [지금까지 나눈 문자]에서 이미 묻고 답한 것, 정한 약속, ${josa(me, "이", "가")} 알려 준 사실을 기억하고 쓴다. 이미 들은 것을 다시 묻거나 처음 듣는 척하지 않는다.
 - [최근 장면]의 시간, 장소, 하던 일을 이어받는다. 지금 ${me}와 같은 자리에 있으면 옆에서 몰래 보내는 문자가 된다.
@@ -760,7 +803,7 @@ async function askDrafts(userId, chatId, name, t, ghost) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 120000);
   try {
     const res = await smsGen(userId, chatId, { userId, signal: controller.signal, parameters: { max_tokens: 3000 }, messages: [
-      { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. ${josa(name, "이", "가")} ${me}에게 보내려고 쓰다가 결국 보내지 않은 문자 3개를 시간순으로 쓴다.
+      { role: "system", content: `[작품 설정]\n${setting}\n\n[지금 할 일]\n너는 지금 소설을 쓰지 않는다. ${josa(name, "이", "가")} ${me}에게 보내려고 쓰다가 결국 보내지 않은 문자 3개를 시간순으로 쓴다.${twinLine(setting, name, me)}
 - 보낸 문자에는 없는 진짜 마음이 새어 나온다. 왜 지웠는지 읽으면 알 수 있어야 한다. 너무 솔직해서, 유치해서, 질투로 보여서, 자존심 때문에.
 - ${name}의 성격과 말투대로 쓴다. 말이 많은 사람은 여러 번 고쳐 쓰고, 말이 없는 사람은 한두 단어를 쓰다 만다.
 - 지금 두 사람의 사이보다 앞서가지 않는다. 막 만난 사이면 관심이나 궁금함까지, 가까운 사이면 더 깊은 마음까지 쓴다. 수위는 설렘과 속마음 정도로 둔다.
@@ -844,6 +887,7 @@ async function handleSms(msg, userId, sessionId) {
     // 아직 안 나온 주요 인물도 카드에서 찾아 넣는다
     for (const n of cast(card)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
     for (const n of family(mine)) if (!same(n, me) && !names.some((x) => same(x, n))) names.push(n);
+    for (const k of Object.keys(twins(mine, cast(card)))) if (!names.includes(k)) names.push(k);
     let changed = data.me !== me || learned || merged || live.changed;
     data.me = me; data.now = storyTime(messages);
     for (const x of found.texts) {
