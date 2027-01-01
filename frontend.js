@@ -443,11 +443,14 @@ export function findQuery(text, caret) {
   const m = /(^|\s)[/／]([^\s/／]*)$/.exec(text.slice(0, caret));
   return m ? { start: m.index + m[1].length, end: caret, q: m[2] } : null;
 }
+// 가나다, ABC, 숫자와 기호 순. 같은 이름 뒤 숫자는 1, 2, 10 순으로 둔다
+const group = (n) => (/^[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(n) ? 0 : /^[a-z]/i.test(n) ? 1 : 2);
+const byName = (a, b) => group(a) - group(b) || a.localeCompare(b, "ko", { numeric: true, sensitivity: "base" });
 export function filterItems(items, q) {
   const k = q.toLowerCase();
   const hit = (x) => (x.name.toLowerCase().startsWith(k) ? 0 : x.name.toLowerCase().includes(k) ? 1 : x.desc.toLowerCase().includes(k) ? 2 : 9);
   return items.map((x, i) => ({ x, i, h: k ? hit(x) : 0 })).filter((r) => r.h < 9)
-    .sort((a, b) => a.h - b.h || Number(b.x.pinned) - Number(a.x.pinned) || a.i - b.i).map((r) => r.x);
+    .sort((a, b) => a.h - b.h || Number(b.x.pinned) - Number(a.x.pinned) || (a.x.pinned ? 0 : byName(a.x.name, b.x.name)) || a.i - b.i).map((r) => r.x);
 }
 
 const ICON = {
