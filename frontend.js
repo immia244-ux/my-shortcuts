@@ -96,6 +96,8 @@ html[data-theme-mode="dark"] .sms .sms-btn.bad{color:#ff8a98}
 .sms-dots i{width:8px;height:8px;border-radius:50%;background:var(--m);animation:smsd 1.1s infinite}
 .sms-dots i:nth-child(2){animation-delay:.18s}.sms-dots i:nth-child(3){animation-delay:.36s}
 @keyframes smsd{0%,60%,100%{opacity:.35}30%{opacity:1}}
+/* PC에서는 창 제목 줄 아래에서 시작한다 */
+@media (min-width:601px){.sms{padding-top:calc(20px + var(--app-interactive-safe-top,0px))}}
 @media (prefers-reduced-motion:reduce){.sms-dots i{animation:none}}
 .sms-err{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 16px;background:#fde8eb;color:#8c1428;font-size:14px}
 .sms-tip{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:13px;line-height:1.45;color:var(--m)}.sms-tip span{flex:1}
@@ -107,7 +109,7 @@ html[data-theme-mode="dark"] .sms .sms-btn.bad{color:#ff8a98}
 .sms-in .go:hover{background:var(--p)}
 .sms-in .go:disabled{opacity:.45;cursor:default}
 .sms button:focus-visible,.sms input:focus-visible{outline:2px solid var(--p);outline-offset:2px}
-@media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
+@media (max-width:600px){.sms{padding:0;place-items:start stretch}.sms-win{width:100%;height:100%;border-radius:0}.sms-top{padding-top:calc(8px + var(--app-interactive-safe-top,env(safe-area-inset-top,0px)))}}
 .sms.tx{--b:#fff;--h:rgba(249,249,251,.98);--t:#0b0b0d;--m:#6c6c73;--l:#d9d9de;--o:#e7e7ec;--p:#0a70eb;--pt:#fff;--f:#f1f1f4;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Pretendard",system-ui,sans-serif;font-size:14.5px;line-height:1.34}
 html[data-theme-mode="dark"] .sms.tx{--b:#000;--h:rgba(22,22,24,.98);--t:#f7f7f9;--m:#98989f;--l:#2b2b2f;--o:#28282c;--p:#0a70eb;--f:#1c1c1f}
 .tx .sms-win{position:relative}
@@ -221,7 +223,7 @@ html[data-theme-mode="dark"] .tx-card .bad{color:#ff7a88}
 .tx-card input::after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff}
 .tx-card input:checked{background:#1d9a45}
 .tx-card input:checked::after{left:22px}
-@media (max-width:600px){.sms.tx .tx-top,.sms.tx .tx-h{padding-top:calc(8px + env(safe-area-inset-top,0px))}}
+@media (max-width:600px){.sms.tx .tx-top,.sms.tx .tx-h{padding-top:calc(8px + var(--app-interactive-safe-top,env(safe-area-inset-top,0px)))}}
 html .sms.note{--b:#f4f4f7;--c:#fff;--t:#16161a;--m:#62626c;--l:#dfdfe6;--o:#ececf1;--f:#e6e6eb;--on:#fff;--p:var(--lumiverse-primary,#1f74ea);--pt:var(--lumiverse-primary-contrast,#fff);--lk:color-mix(in srgb,var(--lumiverse-primary,#1f74ea) 74%,#000)}
 html[data-theme-mode="dark"] .sms.note{--b:#111114;--c:#1d1d22;--t:#f5f5f8;--m:#a6a6b0;--l:#34343c;--o:#2b2b32;--f:#1d1d22;--on:#3a3a42;--p:var(--lumiverse-primary,#3b8cff);--pt:var(--lumiverse-primary-contrast,#fff);--lk:var(--lumiverse-primary-text,#8dbcff)}
 /* 유저노트 글씨는 채팅 글씨보다 한 단계 크게, 다만 너무 커지지 않게 */
@@ -229,7 +231,7 @@ html[data-theme-mode="dark"] .sms.note{--b:#111114;--c:#1d1d22;--t:#f5f5f8;--m:#
 .sms.note .sms-win{border-radius:32px}
 @media (max-width:600px){.sms.note .sms-win{border-radius:0}}
 .sms.note .sms-top{gap:10px;min-height:0;padding:14px 18px 4px;background:none;border:0}
-@media (max-width:600px){html .sms.note .sms-top{padding-top:calc(10px + env(safe-area-inset-top,0px))}}
+@media (max-width:600px){html .sms.note .sms-top{padding-top:calc(10px + var(--app-interactive-safe-top,env(safe-area-inset-top,0px)))}}
 .sms.note .sms-top h2{font-size:26px;letter-spacing:-.02em}
 .sms.note .sms-ib{background:var(--c)}
 .sms.note .sms-ib svg{width:20px;height:20px}
