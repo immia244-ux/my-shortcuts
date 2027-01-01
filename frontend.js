@@ -1021,8 +1021,9 @@ function setupNote(ctx, el) {
       body.append(all);
     }
     if (ask?.kind === "fill") {
-      const a = ask.look.length, b = ask.notes.length, n = a + b, box = askBox(n ? `${[a && `애드온 ${a}개`, b && `보관함 노트 ${b}개`].filter(Boolean).join("와 ")}를 파일에 있는 자세한 글로 바꿀까요? 지금 글은 따로 보관해서 되돌릴 수 있어요.` : ask.same ? "이미 파일과 똑같아요. 바꿀 것이 없어요." : "이 파일에 맞는 애드온을 찾지 못했어요.", ...(n ? [button("sms-btn main", "모두 바꾸기", () => { const items = ask.items; ask = null; status = "바꾸는 중이에요…"; send({ type: "note_fill", items }); render(); })] : []), n ? cancel() : button("sms-btn", "닫기", () => { ask = null; render(); }));
-      const names = el("ul", "nt-names"); for (const x of new Set([...ask.look, ...ask.notes])) names.append(el("li", "", x)); if (n) box.insertBefore(names, box.lastChild);
+      const a = ask.look.length, b = ask.notes.length, c = (ask.make || []).length, n = a + b + c, box = askBox(n ? [a + b && `${[a && `애드온 ${a}개`, b && `보관함 노트 ${b}개`].filter(Boolean).join("와 ")}를 파일에 있는 글로 고칠게요.`, c && `새 글 ${c}개는 빈 애드온에 이름까지 채울게요.`, "지금 글은 따로 보관해서 되돌릴 수 있어요."].filter(Boolean).join(" ") : ask.same ? "이미 파일과 똑같아요. 바꿀 것이 없어요." : "이 파일에 맞는 애드온을 찾지 못했어요.", ...(n ? [button("sms-btn main", c ? "모두 넣기" : "모두 바꾸기", () => { const items = ask.items; ask = null; status = "바꾸는 중이에요…"; send({ type: "note_fill", items }); render(); })] : []), n ? cancel() : button("sms-btn", "닫기", () => { ask = null; render(); }));
+      const names = el("ul", "nt-names"); for (const x of ask.make || []) names.append(el("li", "", `새로 넣기 · ${x}`)); for (const x of new Set([...ask.look, ...ask.notes])) names.append(el("li", "", x)); if (n) box.insertBefore(names, box.lastChild);
+      if (ask.need) box.insertBefore(el("p", "", `새 글을 넣을 빈 애드온이 ${ask.need}개 모자라요. 페르소나 탭의 ‘전역 애드온 라이브러리’에서 ‘전역 애드온 추가’를 ${ask.need}번 누른 다음, 파일을 다시 골라 주세요. 이름은 안 적어도 돼요.`), box.lastChild);
       if (ask.miss.length) box.insertBefore(el("p", "", `못 찾아서 그대로 두는 것: ${ask.miss.join(", ")}`), box.lastChild);
       return put(body, box);
     }
@@ -1199,7 +1200,7 @@ function setupNote(ctx, el) {
         else if (m.fill?.tidy) { ask = { kind: "tidy", tidy: m.fill.tidy }; status = ""; }
         else if (m.fill && "tidied" in m.fill) { status = `노트 ${m.fill.tidied}개를 치웠어요. 애드온은 그대로 있어요`; manage = false; }
         else if (m.fill && "returned" in m.fill) status = `노트 ${m.fill.returned}개를 되살렸어요`;
-        else if (m.fill && "done" in m.fill) status = `${[m.fill.done && `애드온 ${m.fill.done}개`, m.fill.notes && `보관함 노트 ${m.fill.notes}개`].filter(Boolean).join("와 ")}를 자세한 글로 바꿨어요`;
+        else if (m.fill && "done" in m.fill) status = [m.fill.done + m.fill.notes && `${[m.fill.done && `애드온 ${m.fill.done}개`, m.fill.notes && `보관함 노트 ${m.fill.notes}개`].filter(Boolean).join("와 ")}를 고쳤어요`, m.fill.made && `새 애드온 ${m.fill.made}개를 채웠어요`].filter(Boolean).join(". ");
         else if (m.fill && "undone" in m.fill) status = `${m.fill.undone}개를 되돌렸어요${m.fill.left ? `. 직접 고친 ${m.fill.left}개는 그대로 뒀어요` : ""}`;
         if (status === "가져오는 중이에요…") status = m.added ? `${m.added}개를 가져왔어요` : "이미 다 가져왔어요";
         if (edit) { const n = list.find((x) => x.title === edit.title.replace(/\s+/g, " ").trim()); if (n && n.text === edit.text) { edit = null; tab = "box"; } }
