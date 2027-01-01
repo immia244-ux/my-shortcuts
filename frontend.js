@@ -25,7 +25,14 @@ const CSS = `
 .msc-desc{flex:1 1 0;min-width:0;color:var(--lumiverse-text-muted,#999);font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msc-more{flex:none;width:44px;height:36px;border:0;border-radius:10px;background:none;color:var(--lumiverse-text-muted,#999);font:700 17px/1 sans-serif;cursor:pointer}
 .msc-menu{display:flex;flex-wrap:wrap;gap:6px;padding:2px 10px 10px}
+.msc-panel:has(>.msc-list){max-height:min(var(--msc-h,300px),300px);font-size:12.5px;line-height:1.35}
+.msc-panel>.msc-list{padding:4px}
+.msc-list .msc-row{border-radius:8px}
+.msc-list .msc-pick{min-height:28px;gap:7px;padding:0 8px}
+.msc-list .msc-name{gap:4px}.msc-list .msc-name svg{width:10px;height:10px}
+.msc-list .msc-more{width:38px;height:28px;font-size:14px}
 .msc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--lumiverse-border,#8883);flex:none}
+.msc-list~.msc-foot{gap:5px;padding:5px 7px}.msc-list~.msc-foot .msc-btn,.msc-list .msc-menu .msc-btn{min-height:28px;padding:3px 10px;border-radius:8px}
 .msc-sp{flex:1}
 .msc-btn{min-height:36px;padding:6px 13px;border:0;border-radius:10px;background:var(--lumiverse-fill,rgba(128,128,128,.16));color:inherit;font:inherit;cursor:pointer}
 .msc-btn.main{background:var(--lumiverse-text,#eee);color:var(--lumiverse-bg-elevated,#111);font-weight:600}
@@ -459,7 +466,7 @@ const ICON = {
 // 받침에 맞는 조사
 const josa = (n, a, b) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return n + (c >= 0 && c < 11172 ? (c % 28 ? a : b) : b); };
 // 이야기 속 시각
-const clock = (m) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m >= 720 ? "PM" : "AM"}`;
+const clock = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const FEEL = [["heart", "Love"], ["up", "Like"], ["down", "Dislike"], ["haha", "Laugh"], ["wow", "Emphasize"], ["q", "Question"]];
 const feelIcon = { heart: ICON.heart, up: "👍", down: "👎", haha: "<b>HA<br>HA</b>", wow: '<b class="w">!!</b>', q: '<b class="w">?</b>' };
 // 휴대폰 문자 화면
