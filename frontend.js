@@ -38,10 +38,36 @@ const CSS = `
 .msc-btn.main{background:var(--lumiverse-text,#eee);color:var(--lumiverse-bg-elevated,#111);font-weight:600}
 .msc-btn.bad{color:var(--lumiverse-danger,#e5484d)}
 .msc-btn:disabled{opacity:.5}
-.msc-form{display:flex;flex-direction:column;gap:9px;padding:14px;overflow-y:auto;overscroll-behavior:contain;flex:1 1 auto;min-height:0}
-.msc-form label{display:flex;flex-direction:column;gap:4px;font-size:.92em;color:var(--lumiverse-text-muted,#999)}
-.msc-form input,.msc-form textarea{width:100%;padding:9px 11px;border:1px solid var(--lumiverse-border,#8884);border-radius:10px;background:var(--lumiverse-fill-subtle,rgba(128,128,128,.08));color:var(--lumiverse-text,#eee);font:inherit;font-size:16px}
-.msc-form textarea{resize:none;line-height:1.5}
+/* 단축어를 쓰고 고치는 화면. 휴대폰에서는 시계 자리부터 화면 전체를 쓴다 */
+.msc-page{position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;background:linear-gradient(var(--lumiverse-bg-deep,#e8e8e3),var(--lumiverse-bg-deep,#e8e8e3)),var(--sl-solid,Canvas);color:var(--lumiverse-text,#222);font:14px/1.5 var(--lumiverse-font-family,system-ui,sans-serif);text-align:left;word-break:keep-all;overflow-wrap:anywhere;--msc-k:.875;padding-top:var(--app-interactive-safe-top,env(safe-area-inset-top,0px))}
+.msc-page[hidden]{display:none}
+.msc-page *{box-sizing:border-box}
+.msc-page button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.msc-ph{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:46px;padding:0 14px 2px}
+.msc-ph b{font-size:15.5px;font-weight:600}
+.msc-page .msc-pc{justify-self:start;height:40px;padding:0 10px 0 4px;font-size:15px;color:var(--lumiverse-text-muted,#666)}
+.msc-page .msc-ps{justify-self:end;height:32px;padding:0 14px;border-radius:11px;background:var(--lumiverse-text,#222);color:var(--lumiverse-bg-elevated,#fff);font-size:13.5px;font-weight:600}
+.msc-page .msc-ps:disabled{opacity:.5}
+.msc-form{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:6px 14px max(14px,env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+.msc-page[data-cut] .msc-form{padding-bottom:10px}
+@media (max-width:600px){.msc-page[data-cut]{box-shadow:0 90px 0 0 var(--lumiverse-bg-deep,#e8e8e3)}}
+.msc-gr{flex:none;border-radius:14px;background:linear-gradient(var(--lumiverse-bg-elevated,#fff),var(--lumiverse-bg-elevated,#fff))}
+.msc-gr label{display:flex;align-items:center;height:44px;padding-left:14px}
+.msc-gr label+label{position:relative}.msc-gr label+label::before{content:"";position:absolute;left:14px;right:0;top:0;height:1px;background:var(--lumiverse-border,#8883)}
+.msc-gr label>small{flex:none;width:48px;font-size:13px;color:var(--lumiverse-text-muted,#777)}
+.msc-gr label>i{flex:none;font-style:normal;font-weight:600}
+.msc-gr .msc-fit{flex:1;width:auto;min-width:0;height:44px}
+.msc-gr input[data-k=name]{font-weight:600}
+.msc-tx{flex:1 0 170px;min-height:0;display:flex;flex-direction:column;border-radius:14px;background:linear-gradient(var(--lumiverse-bg-elevated,#fff),var(--lumiverse-bg-elevated,#fff));overflow:hidden}
+.msc-tx>small{flex:none;padding:11px 14px 0;font-size:13px;color:var(--lumiverse-text-muted,#777)}
+.msc-tx .msc-fit.big{flex:1;height:auto;min-height:0}
+.msc-page input,.msc-page textarea{margin:0;padding:0 14px 0 0;border:0;border-radius:0;outline:0;background:none;box-shadow:none;color:inherit;font-family:inherit;-webkit-appearance:none;appearance:none}
+.msc-page textarea{padding:7px 16px 16px;line-height:1.58;resize:none;overflow-y:auto;overscroll-behavior:contain}
+.msc-page :is(input,textarea)::placeholder{color:var(--lumiverse-text-muted,#777);opacity:.8}
+.msc-page .msc-btn{align-self:flex-start;background:var(--lumiverse-fill,rgba(128,128,128,.16))}
+.msc-page .msc-btn.main{background:var(--lumiverse-text,#222)}
+.msc-page>div{display:flex;flex-direction:column;flex:1;min-height:0;width:100%}
+@media (min-width:601px){.msc-page{inset:0;align-items:center;justify-content:center;padding:24px;background:rgba(12,12,14,.42)}.msc-page>div{flex:0 1 auto;width:min(560px,100%);height:min(640px,100%);padding-top:8px;border-radius:24px;overflow:hidden;background:linear-gradient(var(--lumiverse-bg-deep,#e8e8e3),var(--lumiverse-bg-deep,#e8e8e3)),var(--sl-solid,Canvas);box-shadow:0 18px 60px rgba(0,0,0,.3)}}
 .msc-note{margin:0;font-size:.92em;color:var(--lumiverse-text-muted,#999)}
 .msc-err{margin:0;font-size:.92em;color:var(--lumiverse-danger,#e5484d)}
 .msc-warn{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--lumiverse-border,#8883);font-size:.92em;flex:none}
@@ -1318,56 +1344,48 @@ export function setup(ctx) {
       btn("문자", "", () => { close(); sms.openApp(); }),
       btn("백업", "", () => { form = { text: "" }; view = "bulk"; error = ""; render(); }),
       el("span", "msc-sp"),
-      btn("+ 추가", "main", () => { form = { name: browse || !token ? "" : token.q, desc: "", content: "" }; view = "form"; error = ""; render(); }),
+      btn("+ 추가", "main", () => { form = { name: browse || !token ? "" : token.q, desc: "", content: "" }; view = "form"; error = ""; render(); page.querySelector('[data-k="name"]')?.focus(); }),
     );
     if (error) foot.prepend(el("p", "msc-err", error));
     return [list, foot];
   }
   function input(label, key, opts = {}) {
-    const wrap = el("label", "", label);
-    const n = document.createElement(opts.area ? "textarea" : "input");
+    const wrap = el("label", opts.area ? "msc-tx" : ""), n = document.createElement(opts.area ? "textarea" : "input");
+    wrap.append(el("small", "", label)); if (opts.lead) wrap.append(el("i", "", opts.lead));
     if (!opts.area) n.type = "text";
     n.value = form[key] ?? "";
     n.placeholder = opts.placeholder || "";
+    n.dataset.k = key; n.autocomplete = "off"; n.setAttribute("aria-label", label);
     n.addEventListener("input", () => { form[key] = n.value; });
-    if (opts.focus) n.setAttribute("data-first", "");
     wrap.append(shrink(n));
     return wrap;
   }
+  // 위에 취소와 저장을 두고, 아래는 전부 쓰는 칸으로 쓴다
+  function pageOf(name, label, busy, onSave, parts) {
+    const head = el("div", "msc-ph"), cancel = el("button", "msc-pc", "취소"), ok = el("button", "msc-ps", pending ? busy : label), body = el("div", "msc-form"), win = el("div");
+    cancel.type = ok.type = "button"; cancel.addEventListener("click", back); ok.addEventListener("click", onSave); ok.disabled = !!pending;
+    head.append(cancel, el("b", "", name), ok); if (error) { const e = el("p", "msc-err", error); e.setAttribute("role", "alert"); body.append(e); }
+    body.append(...parts); win.append(head, body); return win;
+  }
   function renderForm() {
-    const box = el("div", "msc-form");
-    box.append(
-      input("단축어 이름", "name", { placeholder: "예: 질투", focus: !form.id }),
-      input("설명 (목록에 보이는 글)", "desc", { placeholder: "예: 질투하는 장면이 보고 싶을 때" }),
-      input("내용 (AI에게 시킬 말)", "content", { area: true, placeholder: "여기에 지시문을 붙여넣으세요. {user}와 {char}도 쓸 수 있어요.", focus: !!form.id }),
-    );
-    if (error) box.append(el("p", "msc-err", error));
-    const foot = el("div", "msc-foot");
-    const ok = btn(pending ? "저장 중…" : "저장", "main", () => {
+    const two = el("div", "msc-gr");
+    two.append(input("이름", "name", { placeholder: "예: 질투", lead: "/" }), input("설명", "desc", { placeholder: "예: 질투하는 장면이 보고 싶을 때" }));
+    return pageOf(form.id ? "단축어 수정" : "새 단축어", "저장", "저장 중…", () => {
       if (!String(form.name || "").trim() || !String(form.content || "").trim()) { error = "이름과 내용을 모두 적어 주세요."; render(); return; }
       send({ type: "save", item: form }); render();
-    });
-    ok.disabled = !!pending;
-    foot.append(btn("취소", "", back), el("span", "msc-sp"), ok);
-    return [box, foot];
+    }, [two, input("AI에게 시킬 말", "content", { area: true, placeholder: "여기에 지시문을 붙여넣으세요. {user}와 {char}도 쓸 수 있어요." })]);
   }
   function renderBulk() {
-    const box = el("div", "msc-form");
-    box.append(
-      el("p", "msc-note", "한 번에 여러 개를 넣을 수 있어요. 첫 줄은 /이름 | 설명, 다음 줄부터 내용, 단축어 사이에는 === 한 줄을 넣으세요. 이름이 같으면 새 내용으로 바뀌어요."),
-      input("단축어 목록", "text", { area: true, placeholder: "/질투 | 질투 장면\n인물 한 명이 질투를 숨기려다 티가 난다.\n===\n/데이트 | 둘이 외출\n두 사람이 외출하는 장면으로 넘어간다.", focus: true }),
-    );
-    if (error) box.append(el("p", "msc-err", error));
-    const foot = el("div", "msc-foot");
-    const ok = btn(pending ? "넣는 중…" : "넣기", "main", () => {
+    return pageOf("백업", "넣기", "넣는 중…", () => {
       const parsed = parseBulk(form.text || "");
       const bad = parsed.find((x) => !x.name || !x.content);
       if (!parsed.length || bad) { error = bad ? `내용이 비어 있어요: /${bad.name || "이름 없음"}` : "넣을 단축어를 적어 주세요."; render(); return; }
       send({ type: "bulk", items: parsed }); render();
-    });
-    ok.disabled = !!pending;
-    foot.append(btn("취소", "", back), btn("지금 목록 불러오기", "", () => { form.text = toBulk(items); render(); }), el("span", "msc-sp"), ok);
-    return [box, foot];
+    }, [
+      el("p", "msc-note", "한 번에 여러 개를 넣을 수 있어요. 첫 줄은 /이름 | 설명, 다음 줄부터 내용, 단축어 사이에는 === 한 줄을 넣으세요. 이름이 같으면 새 내용으로 바뀌어요."),
+      btn("지금 목록 불러오기", "", () => { form.text = toBulk(items); render(); }),
+      input("단축어 목록", "text", { area: true, placeholder: "/질투 | 질투 장면\n인물 한 명이 질투를 숨기려다 티가 난다.\n===\n/데이트 | 둘이 외출\n두 사람이 외출하는 장면으로 넘어간다." }),
+    ]);
   }
   function back() { view = "list"; browse = true; form = null; error = ""; pending = null; menuId = null; render(); }
 
@@ -1382,16 +1400,28 @@ export function setup(ctx) {
     const room = (from) => (box.top - from) / k - 16, h = Math.round(Math.max(120, Math.min(480, room(head) >= 200 ? room(head) : room(top))));
     if (h !== fitted) { fitted = h; panel.style.setProperty("--msc-h", `${h}px`); if (view === "list") panel.querySelector("[data-on]")?.scrollIntoView({ block: "nearest" }); }
   }
+  const page = el("div", "msc-page"); page.hidden = true; page.setAttribute("role", "dialog"); page.setAttribute("aria-modal", "true"); document.body.append(page);
+  const fitPage = () => { const vv = window.visualViewport; if (!vv || page.hidden) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1, cut = window.innerHeight - vv.height > 120; page.toggleAttribute("data-cut", cut); page.style.height = cut ? `${vv.height / scale}px` : ""; page.style.bottom = cut ? "auto" : ""; page.style.top = cut ? `${vv.offsetTop / scale}px` : ""; };
+  window.visualViewport?.addEventListener("resize", fitPage); window.visualViewport?.addEventListener("scroll", fitPage);
+  page.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
   function refit() { fit(); for (const t of late.splice(0)) clearTimeout(t); if (view !== "closed") for (const ms of [60, 200, 450]) late.push(setTimeout(fit, ms)); }
   const keyboard = new MutationObserver(refit); keyboard.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
   window.visualViewport?.addEventListener("resize", refit); window.addEventListener("resize", refit);
 
   function render() {
-    panel.hidden = view === "closed";
+    const full = view === "form" || view === "bulk";
+    panel.hidden = view !== "list"; page.hidden = !full;
     slash.toggleAttribute("data-on", view !== "closed");
+    if (full) {
+      const at = page.contains(document.activeElement) ? document.activeElement.dataset?.k : "", pos = at ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null, y = page.querySelector("textarea")?.scrollTop || 0;
+      page.replaceChildren(view === "form" ? renderForm() : renderBulk()); page.setAttribute("aria-label", page.querySelector(".msc-ph b").textContent); fitPage();
+      const n = at && page.querySelector(`[data-k="${at}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos[0], pos[1]); } catch { /* 글자가 줄어든 경우 */ } } const t = page.querySelector("textarea"); if (t) t.scrollTop = y;
+      panel.replaceChildren(); return;
+    }
+    page.replaceChildren();
     if (view === "closed") { panel.replaceChildren(); return; }
     const scroll = panel.querySelector(".msc-list")?.scrollTop ?? 0;
-    const parts = view === "list" ? renderList() : view === "form" ? renderForm() : renderBulk();
+    const parts = renderList();
     if (!granted) {
       const warn = el("div", "msc-warn");
       warn.append(el("span", "", "단축어가 AI에게 전달되려면 허용이 한 번 필요해요."), btn("허용하기", "main", ask));
@@ -1402,7 +1432,6 @@ export function setup(ctx) {
     if (list) list.scrollTop = scroll;
     refit();
   }
-  function openForm() { panel.querySelector("[data-first]")?.focus(); }
 
   async function ask() {
     try { await ctx.permissions.request(["interceptor"], { reason: "/단축어를 저장해 둔 지시문으로 바꿔 AI에게 전달합니다." }); }
@@ -1456,7 +1485,6 @@ export function setup(ctx) {
   }
   // 목록을 눌러도 휴대폰 키보드가 내려가지 않게 한다
   panel.addEventListener("mousedown", (e) => { if (view === "list" && !e.target.closest("input,textarea")) e.preventDefault(); });
-  panel.addEventListener("click", () => { if (view === "form" || view === "bulk") { if (!panel.contains(document.activeElement)) openForm(); } });
   panel.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
   slash.addEventListener("mousedown", (e) => e.preventDefault());
   slash.addEventListener("click", () => { if (view !== "closed") { dismissed = token ? token.start : -1; close(); return; } browse = true; active = 0; view = "list"; render(); });
@@ -1482,6 +1510,6 @@ export function setup(ctx) {
     clearTimeout(askTimer);
     keyboard.disconnect(); window.visualViewport?.removeEventListener("resize", refit); window.removeEventListener("resize", refit); for (const t of late) clearTimeout(t);
     for (const h of menus) { try { h.destroy(); } catch { /* 이미 정리됨 */ } }
-    size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); pics.dispose(); lite.dispose(); panel.remove(); slash.remove();
+    size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); pics.dispose(); lite.dispose(); window.visualViewport?.removeEventListener("resize", fitPage); window.visualViewport?.removeEventListener("scroll", fitPage); page.remove(); panel.remove(); slash.remove();
   };
 }
