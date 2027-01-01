@@ -94,6 +94,8 @@ for (const name of ["CHAT_CHANGED", "PERSONA_CHANGED"]) {
 }
 spindle.onFrontendMessage((msg, userId, sessionId) => {
   if (!msg || typeof msg !== "object") return;
+  if (msg.type === "lite_open") { liteState(userId).catch(liteFail(userId)); return; }
+  if (msg.type === "lite_go" || msg.type === "lite_back") { liteRun(userId, msg.type === "lite_back").catch(liteFail(userId)); return; }
   if (msg.type === "pic_fix") { fixPics(msg, userId, sessionId).catch((e) => console.warn("[내 단축어] 본문 사진을 찾지 못함", e)); return; }
   if (String(msg.type).startsWith("sms_")) {
     handleSms(msg, userId, sessionId).catch((e) => spindle.sendToFrontend({ type: "sms_error", chatId: msg.chatId, message: smsError(e), permission: /permission/i.test(String(e?.message)) }, userId, sessionId ? { frontendSessionId: sessionId } : undefined));
@@ -481,7 +483,7 @@ async function prefixOf(userId, chatId) {
 export function album(rules, name) {
   const out = {};
   for (const x of rules || []) {
-    const m = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+)\)$/.exec(String(x.replace_string || "").trim());
+    const m = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+|\/api\/v1\/images\/[\w-]+)\)$/.exec(String(x.replace_string || "").trim());
     if (!m || !same(m[1].trim(), name)) continue;
     const f = /\[\\?\[[^:：\]]+[:：](?:\[ \]\*|\\s\*|\s)*([^\\\]\[]{1,20})\\?\]/.exec(String(x.find_regex || "")), tag = (f?.[1] || String(x.name || "").replace(m[1].trim(), "")).trim();
     if (tag && !/프로필|기본/.test(tag) && !out[tag]) out[tag] = m[2];
@@ -724,26 +726,74 @@ export function pickPhotos(rules, names) {
     let best = null, rank = 9;
     for (const x of rules) {
       if (KID.test(`${x.name} ${x.find_regex}`)) continue;
-      const m = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+)\)$/.exec(String(x.replace_string || "").trim());
+      const m = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+|\/api\/v1\/images\/[\w-]+)\)$/.exec(String(x.replace_string || "").trim());
       if (!m || !same(m[1].trim(), n)) continue;
-      const kept = m[2].startsWith("data:"), k = /프로필/.test(x.name) ? 0 : /기본/.test(x.name) ? (kept ? 1 : 2) : kept ? 3 : 4;
+      const kept = !m[2].startsWith("https:"), k = /프로필/.test(x.name) ? 0 : /기본/.test(x.name) ? (kept ? 1 : 2) : kept ? 3 : 4;
       if (k < rank) { rank = k; best = m[2]; }
     }
     if (best) out[n] = best;
   }
   return out;
 }
+// ===== 사진 가볍게: 정규식에 통째로 든 사진을 루미버스 사진 보관소로 옮기고, 정규식에는 짧은 주소만 남긴다 =====
+// 루미버스는 켜질 때 정규식을 전부 받는다. 주소만 남기면 사진은 화면에 나올 때만 받고, 한 번 받은 것은 기기에 남는다
+const LITE = "lite.json", liteNow = new Map(), HEAVY = /^(!\[[^\]]*\]\()(data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+)(\))$/, LIGHT = /^(!\[[^\]]*\]\()\/api\/v1\/images\/([\w-]+)(\))$/;
+const litePrefs = (userId) => readNote(userId, LITE, { auto: false }, (x) => ({ auto: x?.auto === true }));
+async function liteRows(userId) {
+  const heavy = [], light = []; let bytes = 0;
+  for (let at = 0; at < 5000; at += 100) {
+    const p = await spindle.regex_scripts.list({ limit: 100, offset: at, userId }), d = p?.data || [];
+    for (const x of d) { const t = String(x.replace_string || "").trim(); if (t.length > 400 && HEAVY.test(t)) { heavy.push({ id: x.id, name: x.name }); bytes += t.length; } else if (LIGHT.test(t)) light.push({ id: x.id, name: x.name }); }
+    if (!d.length || at + 100 >= (p?.total || 0)) break;
+  }
+  return { heavy, light, bytes };
+}
+async function liteState(userId, extra = {}) {
+  const run = liteNow.get(userId), rows = run ? null : await liteRows(userId);
+  spindle.sendToFrontend({ type: "lite", run: run || null, heavy: rows?.heavy.length || 0, light: rows?.light.length || 0, bytes: rows?.bytes || 0, auto: (await litePrefs(userId)).auto, ...extra }, userId);
+}
+async function liteRun(userId, back) {
+  if (liteNow.has(userId)) return; const run = { at: 0, of: 0, back, bad: [] }; liteNow.set(userId, run);
+  const tell = () => spindle.sendToFrontend({ type: "lite", run: { ...run } }, userId), made = new Map();
+  try {
+    tell(); const rows = await liteRows(userId), todo = back ? rows.light : rows.heavy; run.of = todo.length; tell();
+    for (const row of todo) {
+      try {
+        const now = await spindle.regex_scripts.get(row.id, userId), t = String(now?.replace_string || "").trim(), m = (back ? LIGHT : HEAVY).exec(t); if (!m) { run.at++; continue; }
+        if (back) {
+          const info = await spindle.images.get(m[2], userId), bin = info && await spindle.images.readBinary(m[2], userId); if (!bin?.length) throw new Error("보관소에서 사진을 읽지 못함");
+          const kind = bin[0] === 0x89 ? "png" : bin[0] === 0xff ? "jpeg" : bin[0] === 0x47 ? "gif" : "webp"; await spindle.regex_scripts.update(row.id, { replace_string: `${m[1]}data:image/${kind};base64,${Buffer.from(bin).toString("base64")}${m[3]}` }, userId);
+        } else {
+          // 보관소에 제대로 들어간 것을 확인한 뒤에만 정규식을 바꾼다
+          let id = made.get(m[2]); if (!id) { const im = await spindle.images.uploadFromDataUrl(m[2], { originalFilename: `${row.name.replace(/[^\w가-힣 -]/g, "") || "photo"}.${/image\/(\w+)/.exec(m[2])[1].replace("jpeg", "jpg")}`, skip_thumbnail_processing: true, userId }); id = im?.id; if (!id || !(await spindle.images.readBinary(id, userId))?.length) throw new Error("보관소에 넣지 못함"); made.set(m[2], id); }
+          await spindle.regex_scripts.update(row.id, { replace_string: `${m[1]}/api/v1/images/${id}${m[3]}` }, userId);
+        }
+      } catch (e) { if (/permission/i.test(String(e?.message))) throw e; run.bad.push(row.name); console.warn("[내 단축어] 사진 한 장을 옮기지 못함", row.name, e); }
+      run.at++; if (run.at % 3 === 0 || run.at === run.of) tell();
+    }
+    const auto = !back; await writeNote(userId, LITE, { auto }, { auto });
+  } finally { liteNow.delete(userId); books.clear(); }
+  await liteState(userId, { done: back ? "back" : "go", bad: run.bad });
+}
+const liteFail = (userId) => (e) => { console.warn("[내 단축어] 사진 옮기기 실패", e); spindle.sendToFrontend({ type: "lite", error: /permission/i.test(String(e?.message)) ? "perm" : String(e?.message || e).slice(0, 160) }, userId); };
+// 한 번 옮긴 뒤에는 새로 가져온 사진도 알아서 옮긴다
+const liteWait = new Map(); let offLite = null;
+function liteWatch() {
+  try { offLite?.(); offLite = spindle.on("REGEX_SCRIPT_CHANGED", (p, u) => { const userId = u || p?.userId; if (!userId || liteNow.has(userId)) return; clearTimeout(liteWait.get(userId)); liteWait.set(userId, setTimeout(async () => { try { if ((await litePrefs(userId)).auto && !liteNow.has(userId) && (await liteRows(userId)).heavy.length) await liteRun(userId, false); } catch (e) { console.warn("[내 단축어] 새 사진을 옮기지 못함", e); } }, 8000)); }); } catch { /* 허용 전에는 쓰지 않는다 */ }
+}
+liteWatch();
+
 // ===== 본문에 글자로 남은 사진 이름 =====
 // 카드의 사진 목록에는 있는데 정규식에 없거나, 정규식이 꺼져 있거나, 기기가 그 정규식을 건너뛰면 [[줄리안:소파]]가 글자로 보인다
 // 정규식은 읽기만 하고, 꺼진 것까지 찾아본다. 사진 자체는 커서 이름만 기억해 두고 쓸 때 하나씩 읽는다
-const books = new Map(), SRC = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+)\)$/;
+const books = new Map(), SRC = /^!\[([^\]]*)\]\((data:image\/[^)\s]+|https:\/\/[^)\s]+|\/api\/v1\/images\/[\w-]+)\)$/;
 export function bookOf(rules) {
   const out = [];
   for (const x of rules || []) {
     const src = SRC.exec(String(x.replace_string || "").trim()); if (!src) continue;
     const f = /^\\\[\\\[(?:\(\?:)?([A-Z][A-Z0-9]{0,5}_)?\)?([가-힣]{1,10})(?![가-힣])(?:(?:\[ \]\*|\\s\*)?:(?:\[ \]\*|\\s\*)?([^\\\]\[()?]{1,20}))?/.exec(String(x.find_regex || "")); if (!f) continue;
     const nm = new RegExp(`^(?:[A-Z][A-Z0-9]{0,5}_)?${f[2]}[ ]+(.+)$`).exec(String(x.name || "").trim()), tag = (nm?.[1] || f[3] || "기본").replace(/\s+/g, "");
-    out.push({ id: x.id, pre: f[1] || "", who: f[2], tag, data: src[2].startsWith("data:"), off: x.disabled === true });
+    out.push({ id: x.id, pre: f[1] || "", who: f[2], tag, data: !src[2].startsWith("https:"), off: x.disabled === true });
   }
   return out;
 }
@@ -796,7 +846,7 @@ async function sendPhotos(userId, chatId, characterId, names, sessionId) {
     const rules = withSet(await spindle.regex_scripts.getActive({ target: "display", chatId, characterId: characterId || undefined, userId }), await prefixOf(userId, chatId));
     const map = pickPhotos(rules, names), left = names.filter((n) => !map[n]);
     // 사진 묶음이 꺼져 있어도 프로필은 보이게 한다
-    if (left.length) { const pre = await prefixOf(userId, chatId), book = await bookFor(userId, chatId, characterId); for (const n of left) { const hit = pickArt(book, pre, `${n.split(" ")[0]}:기본`); if (hit?.id) map[n] = SRC.exec(String((await spindle.regex_scripts.get(hit.id, userId))?.replace_string || "").trim())?.[2] || ""; if (!map[n]) delete map[n]; } }
+    if (left.length) { const pre = await prefixOf(userId, chatId), book = await bookFor(userId, chatId, characterId); for (const n of left) { const w = n.split(" ")[0], own = pickArt(book, pre, `${w}:기본`), any = book.filter((x) => x.who === w && !KID.test(x.tag)), hit = own?.id ? own : any.find((x) => /프로필|기본/.test(x.tag)) || any.find((x) => x.pre === "SH_") || any[0]; if (hit?.id) map[n] = SRC.exec(String((await spindle.regex_scripts.get(hit.id, userId))?.replace_string || "").trim())?.[2] || ""; if (!map[n]) delete map[n]; } }
     if (Object.keys(map).length) spindle.sendToFrontend({ type: "sms_photos", chatId, map }, userId, opt);
   } catch (e) {
     if (/permission/i.test(String(e?.message))) spindle.sendToFrontend({ type: "sms_photos", chatId, need: true }, userId, opt);
@@ -1248,5 +1298,6 @@ function register() {
 }
 register();
 spindle.permissions.onChanged((d) => {
+  if (d?.granted && d.permission === "regex_scripts") liteWatch();
   if (d?.permission === "interceptor" && d.granted) register();
 });

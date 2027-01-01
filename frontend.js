@@ -1,5 +1,16 @@
 // 내 단축어: 입력창 위에 뜨는 목록, 추가/수정 화면
+const PICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.500 17l4.800-4.300 3.200 2.800 2.700-2.400 4.800 4.200"/></svg>';
 const CSS = `
+.msl{position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.38);font-size:14px;line-height:1.55}
+.msl[hidden]{display:none}
+.msl-b{width:min(330px,100%);padding:16px 18px 18px;border-radius:22px;background:var(--lumiverse-bg-elevated,#fff);color:var(--lumiverse-text,#1c1c1e);box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.msl-t{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.msl-t b{font-size:15px;font-weight:600}
+.msl button{font:inherit;color:inherit;border:0;cursor:pointer}
+.msl-x{width:36px;height:36px;margin:-4px -8px -4px 0;background:none;font-size:13px!important;opacity:.6}
+.msl p{margin:8px 0 0}.msl p.n{margin-top:10px;font-size:16px;font-weight:600}.msl p.s{font-size:12.5px;color:var(--lumiverse-text-muted,#8a8a8e)}.msl p.bad{color:var(--lumiverse-danger,#d33)}
+.msl-p{height:6px;margin-top:14px;border-radius:3px;background:var(--lumiverse-fill,rgba(128,128,128,.18));overflow:hidden}.msl-p i{display:block;height:100%;border-radius:3px;background:var(--lumiverse-primary,#d92f62);transition:width .3s}
+.msl-g{width:100%;min-height:44px;margin-top:16px;border-radius:13px;background:var(--lumiverse-primary,#d92f62)!important;color:#fff!important;font-weight:600!important}
+.msl-u{width:100%;min-height:40px;margin-top:12px;border-radius:13px;background:var(--lumiverse-fill,rgba(128,128,128,.14))!important;font-size:13px!important}
 .msc-panel{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;overflow:hidden;
  max-height:var(--msc-h,min(430px,calc(52dvh / var(--lumiverse-ui-scale,1))));border:1px solid var(--lumiverse-border,#8883);border-radius:16px;
  background:var(--lumiverse-bg-elevated,#1c1c1e);color:var(--lumiverse-text,#eee);box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:var(--msc-fs,calc(14px*var(--lumiverse-font-scale,1)));line-height:1.45;text-align:left}
@@ -521,7 +532,7 @@ function setupSms(ctx, el) {
         ctx.sendToBackend({ chatId: id, type: "sms_avatars", face: true, map: { [n]: t } });
         if (chat === id) { avatars[n] = t; if (open) render(); }
       };
-      img.src = src.startsWith("data:") ? src : `/api/v1/images/remote?url=${encodeURIComponent(src)}`;
+      img.src = /^(?:data:|\/)/.test(src) ? src : `/api/v1/images/remote?url=${encodeURIComponent(src)}`;
     }
   }
   function closeApp() { open = false; clearTimeout(step); sheet = null; root.hidden = true; root.replaceChildren(); }
@@ -759,6 +770,35 @@ function setupSms(ctx, el) {
     chatChanged(id) { if (open && id !== chat) closeApp(); },
     dispose() { document.removeEventListener("click", onPhone, true); vv?.removeEventListener("resize", fitView); root.remove(); },
   };
+}
+
+// 사진 가볍게: 정규식 속 사진을 보관소로 옮기는 작은 창
+function setupLite(ctx, el) {
+  let open = false, m = null, error = "", sure = false; const PERMS = ["images", "regex_scripts", "regex_scripts_unrestricted"];
+  const root = el("div", "msl"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "사진 가볍게"); document.body.append(root);
+  const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; }, send = (type) => ctx.sendToBackend({ type });
+  const mb = (n) => `${(n / 1048576).toFixed(1)}MB`, close = () => { open = false; root.hidden = true; sure = false; };
+  async function start(type) {
+    error = ""; try { let g = await ctx.permissions.getGranted(); if (PERMS.some((p) => !g.includes(p))) { await ctx.permissions.request(PERMS.filter((p) => !g.includes(p)), { reason: "정규식에 든 사진을 루미버스 사진 보관소로 옮기고, 정규식에 짧은 주소를 남기기 위해 필요해요." }); g = await ctx.permissions.getGranted(); } if (PERMS.some((p) => !g.includes(p))) { error = "허용을 해야 옮길 수 있어요. 아직 아무것도 바뀌지 않았어요."; return render(); } } catch { error = "허용 창을 열지 못했어요. 확장 기능에서 권한을 켜 주세요."; return render(); }
+    sure = false; m = { run: { at: 0, of: 0, back: type === "lite_back" } }; render(); send(type);
+  }
+  function render() {
+    if (!open) return; const box = el("div", "msl-b"), top = el("div", "msl-t"); top.append(el("b", "", "사진 가볍게"), btn("msl-x", "✕", close)); top.lastChild.setAttribute("aria-label", "닫기"); box.append(top);
+    const p = (t, c = "") => box.append(el("p", c, t)), run = m?.run;
+    if (error) p(error, "bad");
+    if (!m) { if (!error) p("사진을 세는 중이에요…"); }
+    else if (run) { p(run.back ? "사진을 정규식으로 되돌리는 중이에요." : "사진을 보관소로 옮기는 중이에요."); const bar = el("div", "msl-p"), i = el("i"); i.style.width = `${run.of ? (run.at / run.of) * 100 : 2}%`; bar.append(i); box.append(bar); p(run.of ? `${run.at} / ${run.of}장` : "준비 중…", "s"); p("이 창은 닫아도 계속돼요. 앱은 끄지 말아 주세요.", "s"); }
+    else {
+      if (m.heavy) { p(`사진 ${m.heavy}장 · 약 ${mb(m.bytes)}`, "n"); p("지금은 앱을 켤 때마다 이 사진을 전부 불러와요. 옮기면 화면에 나올 때만 불러와요."); p("사진과 이름은 그대로예요. 나중에 되돌릴 수도 있어요.", "s"); box.append(btn("msl-g", "옮기기", () => start("lite_go"))); }
+      else if (m.light) { p(`사진 ${m.light}장이 가벼워졌어요`, "n"); p(m.auto ? "화면에 나올 때만 불러와요. 앞으로 정규식에 넣는 사진도 알아서 옮겨요." : "화면에 나올 때만 불러와요."); }
+      else p("정규식에 옮길 사진이 없어요.");
+      if (m.bad?.length) p(`${m.bad.length}장은 못 옮겨서 원래대로 뒀어요: ${m.bad.slice(0, 5).join(", ")}`, "s");
+      if (m.light) box.append(btn("msl-u", sure ? "한 번 더 누르면 되돌려요" : "되돌리기", () => { if (!sure) { sure = true; render(); } else start("lite_back"); }));
+    }
+    root.replaceChildren(box);
+  }
+  root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); }); root.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); e.stopPropagation(); });
+  return { openLite() { open = true; m = null; error = ""; sure = false; root.hidden = false; render(); send("lite_open"); }, message(x) { if (x?.type !== "lite") return false; if (x.error) { error = x.error === "perm" ? "허용이 한 번 필요해요. ‘옮기기’를 다시 눌러 주세요." : `멈췄어요. 옮기지 못한 사진은 그대로 있어요. (${x.error})`; m = null; if (open) { render(); if (x.error !== "perm") setTimeout(() => send("lite_open"), 800); else { m = { heavy: 0, light: 0 }; } } } else { m = x; } render(); return true; }, dispose() { root.remove(); } };
 }
 
 // 본문에 [[줄리안:소파]]처럼 글자로 남은 사진 이름을 사진으로 바꿔 보여 준다. 저장된 대화는 바꾸지 않는다
@@ -1175,11 +1215,11 @@ export function setup(ctx) {
   const size = setupSize();
   const ink = setupInk(field, () => items.map((x) => x.name));
   const sms = setupSms(ctx, el);
-  const pics = setupPics(ctx);
+  const pics = setupPics(ctx), lite = setupLite(ctx, el);
   const note = setupNote(ctx, el);
   // 입력창 ⋯(부가 기능) 메뉴에도 넣는다
   const menus = [];
-  for (const [mid, label, icon, run] of [["user-note", "유저노트", ICON.note, () => note.openNote()], ["family", "가문 보기", ICON.fam, () => note.openNote("fam")], ["texts", "문자", ICON.chat, () => sms.openApp()]]) {
+  for (const [mid, label, icon, run] of [["user-note", "유저노트", ICON.note, () => note.openNote()], ["family", "가문 보기", ICON.fam, () => note.openNote("fam")], ["texts", "문자", ICON.chat, () => sms.openApp()], ["lite-photos", "사진 가볍게", PICON, () => lite.openLite()]]) {
     try { const h = ctx.ui.registerInputBarAction({ id: mid, label, iconSvg: icon }); h.onClick(run); menus.push(h); } catch { /* 없어도 / 버튼으로 열 수 있다 */ }
   }
   // 서버 쪽이 늦게 켜지면 첫 요청이 사라진다. 목록을 받을 때까지 다시 묻는다.
@@ -1414,7 +1454,7 @@ export function setup(ctx) {
   const offs = [
     composer.onChange(() => { ink.soon(); sync(); }),
     ctx.onBackendMessage((m) => {
-      if (pics.message(m) || sms.message(m) || note.message(m)) return;
+      if (pics.message(m) || lite.message(m) || sms.message(m) || note.message(m)) return;
       if (m?.type === "list") { loaded = true; clearTimeout(askTimer); items = Array.isArray(m.items) ? m.items : []; ink.soon(); if (view === "list") render(); }
       else if (m?.type === "done" && m.req === pending) { pending = null; if (view === "form" || view === "bulk") back(); }
       else if (m?.type === "error" && (m.req === pending || !m.req)) { pending = null; error = m.message || "저장하지 못했어요."; if (view !== "closed") render(); }
@@ -1430,6 +1470,6 @@ export function setup(ctx) {
     clearTimeout(askTimer);
     keyboard.disconnect(); window.visualViewport?.removeEventListener("resize", refit); window.removeEventListener("resize", refit); for (const t of late) clearTimeout(t);
     for (const h of menus) { try { h.destroy(); } catch { /* 이미 정리됨 */ } }
-    size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); pics.dispose(); panel.remove(); slash.remove();
+    size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); pics.dispose(); lite.dispose(); panel.remove(); slash.remove();
   };
 }

@@ -1,5 +1,5 @@
 {
-  "version": "3.5.2",
+  "version": "3.6.0",
   "name": "내 단축어 + 문자 + 유저노트",
   "identifier": "my_shortcuts",
   "author": "me",
@@ -10,7 +10,9 @@
     "chat_mutation",
     "regex_scripts",
     "personas",
-    "chats"
+    "chats",
+    "images",
+    "regex_scripts_unrestricted"
   ],
   "entry_backend": "backend.js",
   "entry_frontend": "frontend.js",
