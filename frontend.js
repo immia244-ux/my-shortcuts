@@ -633,7 +633,7 @@ function setupSms(ctx, el) {
   }
   function infoView(t) {
     const page = el("div", "tx-info"), a = el("div", "tx-card"), b = el("div", "tx-card"), c = el("div", "tx-card");
-    a.append(toggle("Remember in the story", t.linked ? `${label(who)} knows about these texts in the main story.` : "These texts stay out of the main story.", t.linked, (v) => { t.linked = v; send({ type: "sms_link", name: who, on: v }); render(); }));
+    a.append(toggle("Remember in the story", t.linked ? `본편의 ${label(who)}도 이 문자를 기억해요.` : "본편에서는 이 문자를 몰라요.", t.linked, (v) => { t.linked = v; send({ type: "sms_link", name: who, on: v }); render(); }));
     b.append(toggle("Show Korean", "한국어 뜻을 말풍선 아래에 늘 보여 줘요. 꺼져 있어도 말풍선을 누르면 보여요.", prefs.ko, (v) => { prefs = { ...prefs, ko: v }; send({ type: "sms_prefs", ko: v }); render(); }),
       toggle("Phone in English", "답장 끝에 나오는 휴대폰 화면을 영어로 써요. 다음 답장부터 바뀌어요.", prefs.en, (v) => { prefs = { ...prefs, en: v }; send({ type: "sms_prefs", en: v }); render(); }));
     { const l = el("label"), s = el("span"), k = el("select"); s.append(el("b", "", "문자에 쓸 AI"), el("small", "", spent ? `방금 쓴 토큰 ${spent.i.toLocaleString("ko-KR")} → ${spent.o.toLocaleString("ko-KR")}` : "본편은 바뀌지 않아요."));
@@ -645,7 +645,7 @@ function setupSms(ctx, el) {
     page.append(a, b, c); return page;
   }
   function threadView() {
-    const t = threads[who] || { items: [], linked: false, busy: false };
+    const t = threads[who] || { items: [], linked: true, busy: false };
     if (menu) return [top(), ...(error ? [errorBar()] : []), infoView(t)];
     const parts = [top()];
     const log = el("div", "sms-log"); log.setAttribute("aria-live", "polite");
@@ -745,14 +745,14 @@ function setupSms(ctx, el) {
   }
   function sendPhoto(cap) {
     const n = who, src = sheet?.src; if (!src || threads[n]?.busy || !cap.trim()) return; sheet = null; error = "";
-    threads[n] = threads[n] || { items: [], linked: false }; pics.set("tmp", src); threads[n].items = [...threads[n].items, { id: "tmp", me: true, text: "", pic: { id: "tmp", cap: cap.trim() } }]; threads[n].busy = true; shown.set(n, threads[n].items.length);
+    threads[n] = threads[n] || { items: [], linked: true }; pics.set("tmp", src); threads[n].items = [...threads[n].items, { id: "tmp", me: true, text: "", pic: { id: "tmp", cap: cap.trim() } }]; threads[n].busy = true; shown.set(n, threads[n].items.length);
     send({ type: "sms_send", name: n, photo: src, cap: cap.trim(), characterId: character() }); render(true);
   }
   function submit(ta) {
     const text = ta.value.trim(), n = who;
     if (!text || threads[n]?.busy) return;
     drafts.delete(n); error = ""; picked = null;
-    threads[n] = threads[n] || { items: [], linked: Object.values(threads).some((t) => t.linked) };
+    threads[n] = threads[n] || { items: [], linked: true };
     threads[n].items = [...threads[n].items, { id: "tmp", me: true, text }]; threads[n].busy = true; shown.set(n, threads[n].items.length);
     send({ type: "sms_send", name: n, text, characterId: character(), ...(tease ? { tease } : {}) }); tease = "";
     render(true);

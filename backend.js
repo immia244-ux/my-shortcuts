@@ -416,14 +416,16 @@ async function loadSms(userId, chatId) {
   let raw = null;
   if (await spindle.userStorage.exists(smsFile(chatId), userId)) raw = JSON.parse(await spindle.userStorage.read(smsFile(chatId), userId));
   const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
-  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "", en: obj(raw?.en), call: obj(raw?.call), per: raw?.per && typeof raw.per.text === "string" ? raw.per : null, now: raw?.now && Number.isFinite(raw.now.m) ? raw.now : null, mine: Array.isArray(raw?.mine) ? raw.mine : [], faceV: 2 };
+  const data = { threads: obj(raw?.threads), avatars: obj(raw?.avatars), faces: obj(raw?.faces), me: typeof raw?.me === "string" ? raw.me : "", en: obj(raw?.en), call: obj(raw?.call), per: raw?.per && typeof raw.per.text === "string" ? raw.per : null, now: raw?.now && Number.isFinite(raw.now.m) ? raw.now : null, mine: Array.isArray(raw?.mine) ? raw.mine : [], memo: typeof raw?.memo === "string" ? raw.memo : "", faceV: 2, linkV: 2 };
+  // 예전에는 꺼진 채로 시작해서 본편이 문자를 몰랐다. 한 번만 모두 켠다. 그 뒤에 끈 것은 그대로 둔다
+  if (raw && raw.linkV !== 2) for (const t of Object.values(data.threads)) t.linked = true;
   if (raw && raw.faceV !== 2) data.faces = {}; // 유치원 사진으로 굳은 프로필을 한 번 다시 고른다
   smsCache.set(key, data);
   return data;
 }
 const saveSms = (userId, chatId, data) => spindle.userStorage.setJson(smsFile(chatId), { version: 1, ...data }, { userId });
 function thread(data, name) {
-  if (!Object.hasOwn(data.threads, name)) data.threads[name] = { items: [], linked: Object.values(data.threads).some((t) => t.linked) };
+  if (!Object.hasOwn(data.threads, name)) data.threads[name] = { items: [], linked: true };
   return data.threads[name];
 }
 function push(t, item) {
@@ -872,7 +874,7 @@ async function scene(userId, chatId) {
   ]);
   const note = noteBlock(await chatNote(userId, chatId).catch(() => ""));
   const data = await loadSms(userId, chatId), [story, base = ""] = read.split(SPLIT), mine = (await personaNow(userId, chatId, data, base, me)).text;
-  const setting = `${mine ? `[${me}]\n${mine}\n\n` : ""}${story.trim()}`.slice(0, 24000) + (note ? `\n\n${note}` : "");
+  const setting = `${mine ? `[${me}]\n${mine}\n\n` : ""}${story.trim()}`.slice(0, 24000) + (note ? `\n\n${note}` : "") + (data.memo ? `\n\n${data.memo}` : "");
   return { me, messages, data, setting };
 }
 // 이름이 같은 가족과 인물을 AI가 헷갈리지 않게 한 줄 적어 준다
@@ -1127,16 +1129,37 @@ async function handleSms(msg, userId, sessionId) {
   await smsState(userId, chatId);
 }
 async function dropPic(userId, chatId, k) { try { await spindle.userStorage.delete(picFile(chatId, k), userId); } catch { /* 이미 없으면 넘어간다 */ } }
-// "본편에 알리기"를 켠 문자만 본편 프롬프트에 붙인다
+// "본편에 알리기"를 켠 문자만 본편 프롬프트에 붙인다. 이야기 속 날짜와 시각을 같이 적어 언제 나눈 말인지 알게 한다
+const clockOf = (m) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")} ${m >= 720 ? "PM" : "AM"}`;
+export function smsLog(items, name, me) {
+  const out = []; let last = null;
+  for (const x of items) {
+    if (Number.isFinite(x.m) && (!last || last.d !== x.d || Math.abs(x.m - last.m) > 30)) { out.push(`[${[x.d, clockOf(x.m)].filter(Boolean).join(" ")}]`); last = x; }
+    out.push(logLine(x, name, me));
+  }
+  return out;
+}
 export function smsNote(data, me) {
-  const parts = [];
-  for (const [name, t] of Object.entries(data.threads)) {
-    if (!t.linked || !t.items.some((x) => !x.main && !x.ghost)) continue;
-    parts.push(`<${josa(name, "과", "와")} 나눈 문자>\n${t.items.filter((x) => !x.ghost).slice(-60).map((x) => logLine(x, name, me)).join("\n")}`);
+  const all = Object.entries(data.threads).filter(([, t]) => t.linked && t.items.some((x) => !x.main && !x.ghost)).map(([name, t]) => ({ name, items: t.items.filter((x) => !x.ghost) })).sort((a, b) => (a.items.at(-1).id < b.items.at(-1).id ? 1 : -1));
+  // 요즘 나눈 문자부터 넉넉히 넣고, 오래된 대화방은 짧게 줄인다
+  const parts = []; let left = 12000;
+  for (const { name, items } of all) {
+    const rows = smsLog(items.slice(-60), name, me); let size = rows.join("\n").length; const room = Math.max(900, Math.min(6000, left)); let cut = false;
+    while (rows.length > 4 && size > room) { size -= rows.shift().length + 1; cut = true; }
+    left -= size; parts.push(`<${josa(name, "과", "와")} 나눈 문자>\n${cut ? "(앞부분 줄임)\n" : ""}${rows.join("\n")}`);
   }
   if (!parts.length) return "";
-  return `[휴대폰 문자 기록]\n${josa(me, "이", "가")} 본편 장면 밖에서 실제로 주고받은 문자다. 문자를 나눈 사람은 내용을 기억하고 말과 행동에 자연스럽게 반영한다. 다른 사람은 직접 듣거나 화면을 보기 전까지 모른다. 문자를 그대로 옮겨 적거나 요약하지 않는다. 문자에서 정한 약속과 이미 나눈 이야기를 처음 듣는 척하지 않고, 인사로 끝난 문자를 상태창에서 다시 이어 가지 않는다.\n\n${parts.join("\n\n")}`;
+  return `[휴대폰 문자 기록]
+${josa(me, "이", "가")} 본편 장면 밖에서 실제로 주고받은 문자다. 본편에서 있었던 일과 똑같이 이미 일어난 일이다.
+- 문자를 나눈 사람은 그 내용을 전부 알고 기억한다. [기억]의 [아는 사람]에 이름이 없어도, 여기서 듣거나 말한 사람은 이미 아는 사람이다.
+- 그 일이 장면에서 화제가 되면 처음 듣는 것처럼 놀라거나 되묻지 않는다. 미리 알고 있던 사람답게 반응한다. 다른 사람이 모르는 일이면 아는 티를 내지 않거나 ${me}에게만 눈치를 준다.
+- 문자를 나누지 않은 사람은 직접 듣거나 화면을 보기 전까지 모른다.
+- 문자에서 정한 약속과 이미 나눈 이야기를 지킨다. 문자를 그대로 옮겨 적거나 요약하지 않고, 인사로 끝난 문자를 상태창에서 다시 이어 가지 않는다.
+
+${parts.join("\n\n")}`;
 }
+// 자동 기억이 본편에 넣어 준 [기억]을 문자에도 쓴다
+export const memoOf = (texts) => { const t = (texts || []).find((x) => x.startsWith("[기억]\n아래는 지금까지의 기록이다")); return t ? t.slice(0, 14000) : ""; };
 export function insertNote(messages, note) {
   if (!note) return messages;
   const flagged = messages.some((m) => m.__isChatHistory);
@@ -1271,6 +1294,8 @@ function register() {
     }
     if (ctx.generationType === "impersonate") return messages;
     if (ctx.chatId) mainSystem.set(`${ctx.userId}:${ctx.chatId}`, messages.filter((m) => m.role === "system" && !m.__isChatHistory && typeof m.content === "string").map((m) => m.content));
+    if (ctx.chatId) try { const memo = memoOf(mainSystem.get(`${ctx.userId}:${ctx.chatId}`)), data = await loadSms(ctx.userId, ctx.chatId); if (memo && memo !== data.memo) { data.memo = memo; if (Object.keys(data.threads).length) saveSms(ctx.userId, ctx.chatId, data).catch(() => {}); } }
+    catch (e) { console.warn("[내 단축어] 기억을 문자에 넘기지 못함", e); }
     try { if ((await smsPrefs(ctx.userId)).en) messages = englishPhone(messages); }
     catch (e) { console.warn("[내 단축어] 휴대폰 언어 설정을 읽지 못함", e); }
     if (ctx.chatId && messages.some((m) => m.role === "system" && typeof m.content === "string" && /기본[ \t]*[,、]/.test(m.content))) {
