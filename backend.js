@@ -94,6 +94,7 @@ for (const name of ["CHAT_CHANGED", "PERSONA_CHANGED"]) {
 }
 spindle.onFrontendMessage((msg, userId, sessionId) => {
   if (!msg || typeof msg !== "object") return;
+  if (msg.type === "save_open" || msg.type === "save_on") { saveQ = saveQ.catch(() => {}).then(async () => { const d = await discount(userId); if (msg.type === "save_on") { d.on = msg.on === true; await spindle.userStorage.setJson(SAVE, d, { userId }); steadyOf.clear(); } spindle.sendToFrontend({ type: "save_rows", on: d.on, rows: d.rows }, userId); }).catch((e) => console.warn("[내 단축어] 할인 기록을 읽지 못함", e)); return; }
   if (msg.type === "lite_open") { liteState(userId).catch(liteFail(userId)); return; }
   if (msg.type === "lite_go" || msg.type === "lite_back") { liteRun(userId, msg.type === "lite_back").catch(liteFail(userId)); return; }
   if (msg.type === "pic_fix") { fixPics(msg, userId, sessionId).catch((e) => console.warn("[내 단축어] 본문 사진을 찾지 못함", e)); return; }
@@ -1299,10 +1300,80 @@ export async function expand(messages, list, resolve) {
   return out;
 }
 
+// ===== 할인(캐싱) 지키기 =====
+// AI 회사는 지난번에 보낸 글과 앞에서부터 똑같은 만큼만 싸게 받는다. 그래서 늘 같은 것은 앞에, 매번 바뀌는 것은 맨 뒤에 모은다. 글은 한 글자도 고치지 않고 자리만 옮긴다
+const MOVING = /^\[(?:기억|지난 대화 원문에서 찾은 것|아직 지켜야 하는 일)\]\n/, steadyOf = new Map(), LOOK_BACK = new Map();
+const h32 = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return `${h.toString(36)}.${t.length}`; };
+const unitsOf = (t) => (t.length <= 1500 ? [{ t, k: h32(t), sep: "" }] : t.split(/(\n{2,})/).reduce((o, x, i) => { if (i % 2) o[o.length - 1].sep = x; else o.push({ t: x, k: h32(x), sep: "" }); return o; }, []));
+// 앞부분에서 이번에 그대로 둘 것과 뒤로 보낼 것을 나눈다
+export function splitLead(lead, st) {
+  const rows = lead.map((m) => (m.role === "system" && typeof m.content === "string" ? { m, move: MOVING.test(m.content), u: unitsOf(m.content) } : { m, u: null })), units = rows.flatMap((r) => (r.u && !r.move ? r.u : [])).filter((x) => x.t.trim()), now = new Set(units.map((x) => x.k));
+  if (!st.kept) st.kept = new Set(now);
+  else {
+    const gone = [...st.kept].filter((k) => !now.has(k)), age = new Map(); for (const k of now) age.set(k, (st.age?.get(k) || 0) + 1);
+    // 나타났다 사라졌다 하는 것(로어북 등)은 뒤에 둔다. 앞이 어차피 바뀐 턴에만, 계속 있던 것을 앞으로 데려온다
+    for (const k of gone) { st.flip.add(k); st.kept.delete(k); } const late = units.filter((x) => !st.kept.has(x.k) && !st.flip.has(x.k) && age.get(x.k) > 2);
+    if (gone.length ? late.length : late.reduce((n, x) => n + x.t.length, 0) > 2500) for (const x of late) st.kept.add(x.k); st.age = age;
+  }
+  st.age ||= new Map([...now].map((k) => [k, 1])); if (st.flip.size > 400) st.flip.clear();
+  const keep = [], tail = [];
+  for (const r of rows) {
+    if (!r.u) { keep.push(r.m); continue; } if (r.move) { tail.push(r.m.content); continue; }
+    const no = r.u.filter((x) => x.t.trim() && !st.kept.has(x.k)); if (!no.length) { keep.push(r.m); continue; }
+    const yes = r.u.filter((x) => !no.includes(x)), body = yes.map((x) => x.t + x.sep).join("").trim(); if (body) keep.push({ ...r.m, content: body }); tail.push(no.map((x) => x.t).join("\n\n").trim());
+  }
+  return { keep, tail };
+}
+export function steady(messages, st, asUser) {
+  const hist = messages.map((m, i) => (m.__isChatHistory ? i : -1)).filter((i) => i >= 0); if (hist.length < 2) return messages;
+  const first = hist[0], end = hist[hist.length - 1], mine = messages[end].role === "user", { keep, tail } = splitLead(messages.slice(0, first), st), before = [], after = [];
+  messages.slice(first).forEach((m, k) => { const i = k + first; if (!m.__isChatHistory) (i < end ? before : after).push(m); });
+  const text = (m) => m.role === "system" && typeof m.content === "string", pack = (list, head) => {
+    if (!asUser) return list; const out = []; for (const m of list) { const p = out[out.length - 1]; if (!text(m)) { out.push(m); continue; } if (p?.__pack) p.content += `\n\n${m.content}`; else out.push({ role: "user", content: `${head}\n\n${m.content}`, __pack: true }); }
+    return out.map(({ __pack, ...m }) => m);
+  };
+  const mid = pack([...tail.filter(Boolean).map((t) => ({ role: "system", content: t })), ...before], "[참고 기록: 사용자가 한 말이 아니다. 작품이 알려 주는 설정과 지금까지의 기록이다]"), post = pack(after, "[작성 지침: 사용자가 한 말이 아니다. 이번 답장을 쓸 때 반드시 지키는 작품의 지시다]");
+  const talk = hist.map((i) => messages[i]), last = mine ? [talk.pop()] : [];
+  return [...keep, ...talk, ...mid, ...last, ...post];
+}
+// 지난번에 보낸 글과 앞에서부터 얼마나 같은지 잰다
+function measure(key, messages) {
+  const sys = messages.filter((m) => m.role === "system"), line = [...sys, ...messages.filter((m) => m.role !== "system")].map((m) => `${m.role}\n${typeof m.content === "string" ? m.content : JSON.stringify(m.content)}`), old = LOOK_BACK.get(key), all = line.reduce((n, x) => n + x.length, 0); let same = 0, i = 0;
+  if (old) for (; i < line.length && i < old.length; i++) { if (line[i] === old[i]) { same += line[i].length; continue; } let k = 0; while (k < line[i].length && line[i][k] === old[i][k]) k++; same += k; break; }
+  if (LOOK_BACK.size > 12) LOOK_BACK.delete(LOOK_BACK.keys().next().value); LOOK_BACK.delete(key); LOOK_BACK.set(key, line);
+  return { same: old ? Math.round(same / all * 100) : -1, where: !old ? "첫 기록" : i < sys.length ? "앞부분 지시" : i < line.length - 1 ? `대화 ${i - sys.length + 1}번째` : "끝" };
+}
+const modelBox = new Map();
+async function modelOf(userId, id) {
+  const key = `${userId}|${id || ""}`, had = modelBox.get(key); if (had && Date.now() - had.at < 60000) return had.v; let v = { model: "" };
+  try { const l = await spindle.connections.list(userId), c = l.find((x) => String(x.id) === String(id)) || (!id && l.find((x) => x.is_default || x.isDefault)); if (c) v = { model: String(c.model || "") }; } catch (e) { console.warn("[내 단축어] 연결을 읽지 못함", e); }
+  modelBox.set(key, { at: Date.now(), v }); return v;
+}
+const SAVE = "discount.json", sent = new Map(); let saveQ = Promise.resolve();
+async function discount(userId) { try { if (await spindle.userStorage.exists(SAVE, userId)) return { on: true, rows: [], ...JSON.parse(await spindle.userStorage.read(SAVE, userId)) }; } catch { /* 처음부터 */ } return { on: true, rows: [] }; }
+async function keepDiscount(messages, ctx) {
+  const { model } = await modelOf(ctx.userId, ctx.connectionId), gem = /gemini/i.test(model), box = await discount(ctx.userId), key = `${ctx.userId}|${ctx.chatId}`; let out = messages;
+  if (box.on) { let st = steadyOf.get(key); const dry = ctx.dryRun === true; if (!st) { st = { kept: null, flip: new Set() }; if (steadyOf.size > 40) steadyOf.delete(steadyOf.keys().next().value); } else if (dry) st = { kept: new Set(st.kept), flip: new Set(st.flip), age: new Map(st.age) }; out = steady(messages, st, gem); if (!dry) steadyOf.set(key, st); }
+  if (ctx.dryRun !== true) sent.set(key, { model, at: Date.now(), ...measure(key, out) });
+  return out;
+}
+function onEnded(p, u) {
+  const userId = u || p?.userId, key = `${userId}|${p?.chatId}`, s = sent.get(key); if (!s || !p?.usage) return; sent.delete(key);
+  const raw = p.usage.provider_raw || p.usage, c = Number(raw.prompt_tokens_details?.cached_tokens ?? raw.cache_read_input_tokens ?? raw.cached_tokens) || 0, row = { at: Date.now(), model: s.model, in: Number(p.usage.prompt_tokens) || 0, out: Number(p.usage.completion_tokens) || 0, hit: c, same: s.same, where: s.where, cost: Number(raw.cost) || 0 };
+  saveQ = saveQ.catch(() => {}).then(async () => { const d = await discount(userId); d.rows = [row, ...d.rows].slice(0, 30); await spindle.userStorage.setJson(SAVE, d, { userId }); spindle.sendToFrontend({ type: "save_rows", on: d.on, rows: d.rows }, userId); }).catch((e) => console.warn("[내 단축어] 할인 기록을 남기지 못함", e));
+}
+try { spindle.on("GENERATION_ENDED", onEnded); } catch (e) { console.warn("[내 단축어] 답장 알림을 받지 못함", e); }
+
 let dispose = null;
 function register() {
   if (dispose) dispose();
+  // 다른 확장이 글을 다 넣은 다음 맨 마지막에 자리를 정리해야 해서 순서를 가장 뒤로 둔다
   dispose = spindle.registerInterceptor(async (messages, ctx) => {
+    const done = await weaveAll(messages, ctx); if (!ctx?.userId || !ctx.chatId || ctx.generationType === "impersonate") return done;
+    try { return await keepDiscount(done, ctx); } catch (e) { console.warn("[내 단축어] 할인 자리를 정리하지 못해 그대로 보냄", e); return done; }
+  }, 99000);
+}
+async function weaveAll(messages, ctx) {
     if (!ctx?.userId) return messages;
     if (ctx.chatId) {
       try { messages = insertNote(messages, noteBlock(await chatNote(ctx.userId, ctx.chatId))); }
@@ -1335,7 +1406,6 @@ function register() {
         return text.replaceAll("{{user}}", "사용자 캐릭터");
       }
     });
-  }, 1000);
 }
 register();
 spindle.permissions.onChanged((d) => {

@@ -1,4 +1,5 @@
 // 내 단축어: 입력창 위에 뜨는 목록, 추가/수정 화면
+const SAVEIC = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18L18 6"/><circle cx="7.500" cy="7.500" r="2.300"/><circle cx="16.500" cy="16.500" r="2.300"/></svg>';
 const PICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.500 17l4.800-4.300 3.200 2.800 2.700-2.400 4.800 4.200"/></svg>';
 const CSS = `
 .msl{position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.38);font-size:14px;line-height:1.55}
@@ -10,6 +11,8 @@ const CSS = `
 .msl p{margin:8px 0 0}.msl p.n{margin-top:10px;font-size:16px;font-weight:600}.msl p.s{font-size:12.5px;color:var(--lumiverse-text-muted,#8a8a8e)}.msl p.bad{color:var(--lumiverse-danger,#d33)}
 .msl-p{height:6px;margin-top:14px;border-radius:3px;background:var(--lumiverse-fill,rgba(128,128,128,.18));overflow:hidden}.msl-p i{display:block;height:100%;border-radius:3px;background:var(--lumiverse-primary,#d92f62);transition:width .3s}
 .msl-g{width:100%;min-height:44px;margin-top:16px;border-radius:13px;background:var(--lumiverse-primary,#d92f62)!important;color:#fff!important;font-weight:600!important}
+.msl-w{max-height:min(86dvh,620px);overflow-y:auto}.msl-r{margin:12px 0 2px;border-top:1px solid var(--lumiverse-border,#8883)}.msl-r>div{display:flex;gap:10px;padding:7px 2px;border-bottom:1px solid var(--lumiverse-border,#8883);font-size:12.5px}.msl-r span:nth-child(2){flex:1;text-align:right;opacity:.7}.msl-r b{width:44px;text-align:right}
+.msl-s{display:flex;align-items:center;gap:12px;margin-top:14px;cursor:pointer}.msl-s span{flex:1}.msl-s b{display:block;font-size:13px}.msl-s small{display:block;font-size:11.5px;line-height:1.45;opacity:.7}.msl-s input{width:18px;height:18px;accent-color:var(--lumiverse-primary,#d92f62)}
 .msl-u{width:100%;min-height:40px;margin-top:12px;border-radius:13px;background:var(--lumiverse-fill,rgba(128,128,128,.14))!important;font-size:13px!important}
 .msc-panel{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;overflow:hidden;
  max-height:var(--msc-h,min(430px,calc(52dvh / var(--lumiverse-ui-scale,1))));border:1px solid var(--lumiverse-border,#8883);border-radius:16px;
@@ -848,6 +851,25 @@ function setupLite(ctx, el) {
   return { openLite() { open = true; m = null; error = ""; sure = false; root.hidden = false; render(); send("lite_open"); }, message(x) { if (x?.type !== "lite") return false; if (x.error) { error = x.error === "perm" ? "허용이 한 번 필요해요. ‘옮기기’를 다시 눌러 주세요." : `멈췄어요. 옮기지 못한 사진은 그대로 있어요. (${x.error})`; m = null; if (open) { render(); if (x.error !== "perm") setTimeout(() => send("lite_open"), 800); else { m = { heavy: 0, light: 0 }; } } } else { m = x; } render(); return true; }, dispose() { root.remove(); } };
 }
 
+// 답장마다 할인을 얼마나 받았는지 보여 준다
+function setupSave(ctx, el) {
+  let open = false, m = null, all = false, copied = false; const root = el("div", "msl"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "캐싱"); document.body.append(root);
+  const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; }, close = () => { open = false; root.hidden = true; }, n = (v) => v.toLocaleString("ko-KR"), pct = (r) => (r.in ? Math.round(r.hit / r.in * 100) : 0), hm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const why = (r) => (r.hit ? "" : r.same < 0 ? "이 방 첫 기록이라 아직 비교할 게 없어요" : r.same < 30 ? `바뀐 곳: ${r.where}` : "글은 같은데 AI 회사 쪽에 남아 있지 않았어요");
+  function render() {
+    if (!open) return; const box = el("div", "msl-b msl-w"), top = el("div", "msl-t"), p = (t, c = "") => box.append(el("p", c, t)); top.append(el("b", "", "캐싱"), btn("msl-x", "✕", close)); top.lastChild.setAttribute("aria-label", "닫기"); box.append(top);
+    if (!m) p("불러오는 중이에요…"); else {
+      const r = m.rows[0]; if (!r) p("답장을 한 번 받으면 여기에 나와요."); else { p(r.hit ? `지난번엔 ${pct(r)}% 캐싱됐어요` : "지난번엔 캐싱이 안 됐어요", "n"); p(`보낸 글 ${n(r.in)}토큰 중 ${n(r.hit)}토큰`); if (why(r)) p(why(r), "s"); }
+      if (m.rows.length > 1) { const l = el("div", "msl-r"); for (const x of m.rows.slice(0, all ? 30 : 6)) { const d = el("div"); d.append(el("span", "", hm(x.at)), el("span", "", n(x.in)), el("b", "", `${pct(x)}%`)); l.append(d); } box.append(l); if (m.rows.length > 6 && !all) box.append(btn("msl-u", "더 보기", () => { all = true; render(); })); }
+      const t = el("label", "msl-s"), i = el("input"); i.type = "checkbox"; i.checked = m.on; i.setAttribute("role", "switch"); i.addEventListener("change", () => { m.on = i.checked; ctx.sendToBackend({ type: "save_on", on: m.on }); }); const q = el("span"); q.append(el("b", "", "캐싱 켜기"), el("small", "", "늘 같은 글은 앞에, 매번 바뀌는 기억과 메모는 뒤에 모아 보내요.")); t.append(q, i); box.append(t);
+      if (r) box.append(btn("msl-u", copied ? "복사했어요" : "기록 복사", async () => { const text = m.rows.map((x) => `${hm(x.at)} ${x.model} 입력 ${x.in} 캐싱 ${x.hit} (${pct(x)}%) 출력 ${x.out} 같은글 ${x.same}% ${x.where}${x.cost ? ` $${x.cost}` : ""}`).join("\n"); try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = false; } render(); setTimeout(() => { copied = false; render(); }, 2000); }));
+    }
+    root.replaceChildren(box);
+  }
+  root.addEventListener("pointerdown", (e) => { if (e.target === root) close(); }); root.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); e.stopPropagation(); });
+  return { openSave() { open = true; all = copied = false; root.hidden = false; render(); ctx.sendToBackend({ type: "save_open" }); }, message(x) { if (x?.type !== "save_rows") return false; m = { on: x.on, rows: x.rows || [] }; render(); return true; }, dispose() { root.remove(); } };
+}
+
 // 본문에 [[줄리안:소파]]처럼 글자로 남은 사진 이름을 사진으로 바꿔 보여 준다. 저장된 대화는 바꾸지 않는다
 function setupPics(ctx) {
   const TAG = /\[\[\s*((?:[A-Z][A-Z0-9]{0,5}_)?[가-힣]{1,10})\s*(?:[:：]\s*([^\[\]\n]{1,20}?)\s*)?\]\]/, got = new Map(), asked = new Map(), broken = new Map(); let made = [], timer = 0, chat = "";
@@ -1263,11 +1285,11 @@ export function setup(ctx) {
   const size = setupSize();
   const ink = setupInk(field, () => items.map((x) => x.name));
   const sms = setupSms(ctx, el);
-  const pics = setupPics(ctx), lite = setupLite(ctx, el);
+  const pics = setupPics(ctx), lite = setupLite(ctx, el), saver = setupSave(ctx, el);
   const note = setupNote(ctx, el);
   // 입력창 ⋯(부가 기능) 메뉴에도 넣는다
   const menus = [];
-  for (const [mid, label, icon, run] of [["user-note", "유저노트", ICON.note, () => note.openNote()], ["family", "가문 보기", ICON.fam, () => note.openNote("fam")], ["texts", "문자", ICON.chat, () => sms.openApp()], ["lite-photos", "사진 가볍게", PICON, () => lite.openLite()]]) {
+  for (const [mid, label, icon, run] of [["user-note", "유저노트", ICON.note, () => note.openNote()], ["family", "가문 보기", ICON.fam, () => note.openNote("fam")], ["texts", "문자", ICON.chat, () => sms.openApp()], ["lite-photos", "사진 가볍게", PICON, () => lite.openLite()], ["discount", "캐싱", SAVEIC, () => saver.openSave()]]) {
     try { const h = ctx.ui.registerInputBarAction({ id: mid, label, iconSvg: icon }); h.onClick(run); menus.push(h); } catch { /* 없어도 / 버튼으로 열 수 있다 */ }
   }
   // 서버 쪽이 늦게 켜지면 첫 요청이 사라진다. 목록을 받을 때까지 다시 묻는다.
@@ -1373,6 +1395,7 @@ export function setup(ctx) {
       btn("유저노트", "", () => { close(); note.openNote(); }),
       btn("문자", "", () => { close(); sms.openApp(); }),
       btn("백업", "", () => { form = { text: "" }; view = "bulk"; error = ""; render(); }),
+      btn("캐싱", "", () => { close(); saver.openSave(); }),
       el("span", "msc-sp"),
       btn("+ 추가", "main", () => { form = { name: query(), desc: "", content: "" }; view = "form"; error = ""; render(); page.querySelector('[data-k="name"]')?.focus(); }),
     );
@@ -1529,7 +1552,7 @@ export function setup(ctx) {
   const offs = [
     composer.onChange(() => { ink.soon(); sync(); }),
     ctx.onBackendMessage((m) => {
-      if (pics.message(m) || lite.message(m) || sms.message(m) || note.message(m)) return;
+      if (pics.message(m) || lite.message(m) || saver.message(m) || sms.message(m) || note.message(m)) return;
       if (m?.type === "list") { loaded = true; clearTimeout(askTimer); items = Array.isArray(m.items) ? m.items : []; ink.soon(); if (view === "list") render(); }
       else if (m?.type === "done" && m.req === pending) { pending = null; if (view === "form" || view === "bulk") back(); }
       else if (m?.type === "error" && (m.req === pending || !m.req)) { pending = null; error = m.message || "저장하지 못했어요."; if (view !== "closed") render(); }
@@ -1545,6 +1568,6 @@ export function setup(ctx) {
     clearTimeout(askTimer);
     keyboard.disconnect(); window.visualViewport?.removeEventListener("resize", refit); window.removeEventListener("resize", refit); for (const t of late) clearTimeout(t);
     for (const h of menus) { try { h.destroy(); } catch { /* 이미 정리됨 */ } }
-    size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); pics.dispose(); lite.dispose(); window.visualViewport?.removeEventListener("resize", fitPage); window.visualViewport?.removeEventListener("scroll", fitPage); page.remove(); panel.remove(); slash.remove();
+    size.dispose(); ink.dispose(); sms.dispose(); note.dispose(); pics.dispose(); lite.dispose(); saver.dispose(); window.visualViewport?.removeEventListener("resize", fitPage); window.visualViewport?.removeEventListener("scroll", fitPage); page.remove(); panel.remove(); slash.remove();
   };
 }
