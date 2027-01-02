@@ -1359,7 +1359,7 @@ function measure(key, messages) {
 const modelBox = new Map();
 async function modelOf(userId, id) {
   const key = `${userId}|${id || ""}`, had = modelBox.get(key); if (had && Date.now() - had.at < 60000) return had.v; let v = { model: "" };
-  try { const l = await spindle.connections.list(userId), c = l.find((x) => String(x.id) === String(id)) || (!id && l.find((x) => x.is_default || x.isDefault)); if (c) v = { model: String(c.model || "") }; } catch (e) { console.warn("[내 단축어] 연결을 읽지 못함", e); }
+  try { const l = await spindle.connections.list(userId), c = l.find((x) => String(x.id) === String(id)) || (!id && l.find((x) => x.is_default || x.isDefault)); if (c) v = { model: String(c.model || ""), or: /openrouter/i.test(String(c.provider || "")) }; } catch (e) { console.warn("[내 단축어] 연결을 읽지 못함", e); }
   modelBox.set(key, { at: Date.now(), v }); return v;
 }
 const SAVE = "discount.json", sent = new Map(); let saveQ = Promise.resolve();
@@ -1383,7 +1383,11 @@ function register() {
   // 다른 확장이 글을 다 넣은 다음 맨 마지막에 자리를 정리해야 해서 순서를 가장 뒤로 둔다
   dispose = spindle.registerInterceptor(async (messages, ctx) => {
     const done = await weaveAll(messages, ctx); if (!ctx?.userId || !ctx.chatId || ctx.generationType === "impersonate") return done;
-    try { return await keepDiscount(done, ctx); } catch (e) { console.warn("[내 단축어] 할인 자리를 정리하지 못해 그대로 보냄", e); return done; }
+    try {
+      const out = await keepDiscount(done, ctx);
+      // 오픈라우터는 같은 모델도 여러 업체에 나눠 보낸다. 업체가 바뀌면 캐싱이 처음부터라서, 방마다 이름표를 붙여 한 업체에 붙어 있게 한다
+      const c = await modelOf(ctx.userId, ctx.connectionId); return c.or && (await discount(ctx.userId)).on ? { messages: out, parameters: { session_id: `lv-${String(ctx.chatId).replace(/[^\w-]/g, "").slice(0, 120)}` } } : out;
+    } catch (e) { console.warn("[내 단축어] 할인 자리를 정리하지 못해 그대로 보냄", e); return done; }
   }, 99000);
 }
 async function weaveAll(messages, ctx) {
