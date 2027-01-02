@@ -855,14 +855,14 @@ function setupLite(ctx, el) {
 function setupSave(ctx, el) {
   let open = false, m = null, all = false, copied = false; const root = el("div", "msl"); root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", "캐싱"); document.body.append(root);
   const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; }, close = () => { open = false; root.hidden = true; }, n = (v) => v.toLocaleString("ko-KR"), pct = (r) => (r.in ? Math.round(r.hit / r.in * 100) : 0), hm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-  const why = (r) => (r.hit ? "" : r.same < 0 ? "이 방 첫 기록이라 아직 비교할 게 없어요" : r.same < 30 ? `바뀐 곳: ${r.where}` : "글은 같은데 AI 회사 쪽에 남아 있지 않았어요");
+  const why = (r) => (r.hit ? "" : r.same < 0 ? "이 방 첫 기록이라 아직 비교할 게 없어요" : r.same < 30 ? `바뀐 곳: ${r.where}${r.spot ? ` · “${r.spot}…”` : ""}` : "글은 같은데 AI 회사 쪽에 남아 있지 않았어요");
   function render() {
     if (!open) return; const box = el("div", "msl-b msl-w"), top = el("div", "msl-t"), p = (t, c = "") => box.append(el("p", c, t)); top.append(el("b", "", "캐싱"), btn("msl-x", "✕", close)); top.lastChild.setAttribute("aria-label", "닫기"); box.append(top);
     if (!m) p("불러오는 중이에요…"); else {
       const r = m.rows[0]; if (!r) p("답장을 한 번 받으면 여기에 나와요."); else { p(r.hit ? `지난번엔 ${pct(r)}% 캐싱됐어요` : "지난번엔 캐싱이 안 됐어요", "n"); p(`보낸 글 ${n(r.in)}토큰 중 ${n(r.hit)}토큰`); if (why(r)) p(why(r), "s"); }
       if (m.rows.length > 1) { const l = el("div", "msl-r"); for (const x of m.rows.slice(0, all ? 30 : 6)) { const d = el("div"); d.append(el("span", "", hm(x.at)), el("span", "", n(x.in)), el("b", "", `${pct(x)}%`)); l.append(d); } box.append(l); if (m.rows.length > 6 && !all) box.append(btn("msl-u", "더 보기", () => { all = true; render(); })); }
       const t = el("label", "msl-s"), i = el("input"); i.type = "checkbox"; i.checked = m.on; i.setAttribute("role", "switch"); i.addEventListener("change", () => { m.on = i.checked; ctx.sendToBackend({ type: "save_on", on: m.on }); }); const q = el("span"); q.append(el("b", "", "캐싱 켜기"), el("small", "", "늘 같은 글은 앞에, 매번 바뀌는 기억과 메모는 뒤에 모아 보내요.")); t.append(q, i); box.append(t);
-      if (r) box.append(btn("msl-u", copied ? "복사했어요" : "기록 복사", async () => { const text = m.rows.map((x) => `${hm(x.at)} ${x.model} 입력 ${x.in} 캐싱 ${x.hit} (${pct(x)}%) 출력 ${x.out} 같은글 ${x.same}% ${x.where}${x.cost ? ` $${x.cost}` : ""}`).join("\n"); try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = false; } render(); setTimeout(() => { copied = false; render(); }, 2000); }));
+      if (r) box.append(btn("msl-u", copied ? "복사했어요" : "기록 복사", async () => { const text = m.rows.map((x) => `${hm(x.at)} ${x.model} 입력 ${x.in} 캐싱 ${x.hit} (${pct(x)}%) 출력 ${x.out} 같은글 ${x.same}% ${x.where}${x.spot ? ` “${x.spot}”` : ""}${x.cost ? ` $${x.cost}` : ""}`).join("\n"); try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = false; } render(); setTimeout(() => { copied = false; render(); }, 2000); }));
     }
     root.replaceChildren(box);
   }
