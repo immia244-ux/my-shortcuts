@@ -25,14 +25,17 @@ const CSS = `
 .msc-desc{flex:1 1 0;min-width:0;color:var(--lumiverse-text-muted,#999);font-size:.9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msc-more{flex:none;width:44px;height:36px;border:0;border-radius:10px;background:none;color:var(--lumiverse-text-muted,#999);font:700 17px/1 sans-serif;cursor:pointer}
 .msc-menu{display:flex;flex-wrap:wrap;gap:6px;padding:2px 10px 10px}
-.msc-panel:has(>.msc-list){max-height:min(var(--msc-h,300px),300px);font-size:12.5px;line-height:1.35}
-.msc-panel>.msc-list{padding:4px}
+.msc-panel:has(>.msc-mid){max-height:min(var(--msc-h,340px),340px);font-size:12.5px;line-height:1.35}
+.msc-mid{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0}.msc-mid>.msc-list{padding:4px 12px 4px 4px;scrollbar-width:none}.msc-mid>.msc-list::-webkit-scrollbar{display:none}
+.msc-bar{position:absolute;z-index:1;right:0;top:0;bottom:0;width:20px;touch-action:none;cursor:pointer}.msc-bar[hidden]{display:none}.msc-bar i{position:absolute;right:4px;top:0;width:5px;border-radius:3px;background:var(--lumiverse-text-muted,#999);opacity:.55}.msc-bar[data-drag] i{width:7px;opacity:.85}
+.msc-find{flex:none;display:flex;align-items:center;gap:7px;height:34px;margin:7px 8px 2px;padding:0 4px 0 10px;border-radius:10px;background:var(--lumiverse-fill,rgba(128,128,128,.14))}.msc-find>svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;opacity:.55}.msc-find .msc-fit{flex:1;width:auto;min-width:0;height:34px}
+.msc-find input{margin:0;padding:0;border:0;border-radius:0;outline:0!important;background:none!important;box-shadow:none!important;color:inherit;font-family:inherit;-webkit-appearance:none;appearance:none}.msc-find input::placeholder{color:var(--lumiverse-text-muted,#999);opacity:.9}.msc-find small{flex:none;padding-right:6px;font-size:11px;color:var(--lumiverse-text-muted,#999)}.msc-find button{flex:none;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;background:none;color:var(--lumiverse-text-muted,#999);cursor:pointer}.msc-find button[hidden]{display:none}.msc-find button svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .msc-list .msc-row{border-radius:8px}
 .msc-list .msc-pick{min-height:28px;gap:7px;padding:0 8px}
 .msc-list .msc-name{gap:4px}.msc-list .msc-name svg{width:10px;height:10px}
 .msc-list .msc-more{width:38px;height:28px;font-size:14px}
 .msc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--lumiverse-border,#8883);flex:none}
-.msc-list~.msc-foot{gap:5px;padding:5px 7px}.msc-list~.msc-foot .msc-btn,.msc-list .msc-menu .msc-btn{min-height:28px;padding:3px 10px;border-radius:8px}
+.msc-mid~.msc-foot{gap:5px;padding:5px 7px}.msc-mid~.msc-foot .msc-btn,.msc-list .msc-menu .msc-btn{min-height:28px;padding:3px 10px;border-radius:8px}
 .msc-sp{flex:1}
 .msc-btn{min-height:36px;padding:6px 13px;border:0;border-radius:10px;background:var(--lumiverse-fill,rgba(128,128,128,.16));color:inherit;font:inherit;cursor:pointer}
 .msc-btn.main{background:var(--lumiverse-text,#eee);color:var(--lumiverse-bg-elevated,#111);font-weight:600}
@@ -472,9 +475,14 @@ export function findQuery(text, caret) {
 // 가나다, ABC, 숫자와 기호 순. 같은 이름 뒤 숫자는 1, 2, 10 순으로 둔다
 const group = (n) => (/^[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(n) ? 0 : /^[a-z]/i.test(n) ? 1 : 2);
 const byName = (a, b) => group(a) - group(b) || a.localeCompare(b, "ko", { numeric: true, sensitivity: "base" });
+// ㅈㅇ처럼 첫소리만 쳐도 찾는다
+const CHOS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", choOf = (t) => t.replace(/[가-힣]/g, (c) => CHOS[Math.floor((c.charCodeAt(0) - 0xac00) / 588)]);
 export function filterItems(items, q) {
-  const k = q.toLowerCase();
-  const hit = (x) => (x.name.toLowerCase().startsWith(k) ? 0 : x.name.toLowerCase().includes(k) ? 1 : x.desc.toLowerCase().includes(k) ? 2 : 9);
+  const k = q.toLowerCase().replace(/^[/／]+/, "").trim(), tight = k.replace(/\s+/g, ""), cho = /^[ㄱ-ㅎ]+$/.test(tight);
+  const hit = (x) => {
+    const n = x.name.toLowerCase(), d = (x.desc || "").toLowerCase(); if (cho) { const c = choOf(n); return c.startsWith(tight) ? 0 : c.includes(tight) ? 1 : 9; }
+    return n.startsWith(tight) ? 0 : n.includes(tight) ? 1 : d.includes(k) || d.replace(/\s+/g, "").includes(tight) ? 2 : k.length > 1 && (x.content || "").toLowerCase().includes(k) ? 3 : 9;
+  };
   return items.map((x, i) => ({ x, i, h: k ? hit(x) : 0 })).filter((r) => r.h < 9)
     .sort((a, b) => a.h - b.h || Number(b.x.pinned) - Number(a.x.pinned) || (a.x.pinned ? 0 : byName(a.x.name, b.x.name)) || a.i - b.i).map((r) => r.x);
 }
@@ -485,6 +493,7 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg>',
+  find: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>',
   note: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v12l-6 6H5zM13 21v-6h6M9 8h6M9 12h3"/></svg>',
   chat: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
@@ -1277,10 +1286,29 @@ export function setup(ctx) {
     b.addEventListener("click", onClick);
     return b;
   };
-  const shown = () => filterItems(items, browse || !token ? "" : token.q);
+  // 검색칸에 쓴 말이 먼저고, 비어 있으면 입력창의 / 뒤에 친 말로 찾는다
+  let word = "";
+  const query = () => word || (browse || !token ? "" : token.q), shown = () => filterItems(items, query());
+  const finder = el("div", "msc-find"), box = document.createElement("input"), count = el("small"), wipe = el("button");
+  box.type = "text"; box.placeholder = "단축어 검색"; box.autocomplete = "off"; box.enterKeyHint = "done"; box.spellcheck = false; box.setAttribute("aria-label", "단축어 검색"); box.setAttribute("autocapitalize", "off");
+  wipe.type = "button"; wipe.hidden = true; wipe.innerHTML = ICON.x; wipe.setAttribute("aria-label", "검색 지우기");
+  box.addEventListener("input", () => { word = box.value; active = 0; menuId = confirmId = null; toTop = true; render(); });
+  box.addEventListener("focus", () => { panel.style.minHeight = `min(${panel.offsetHeight}px,var(--msc-h,340px))`; });
+  wipe.addEventListener("click", () => { word = box.value = ""; active = 0; toTop = true; render(); box.focus({ preventScroll: true }); });
+  finder.innerHTML = ICON.find; finder.append(shrink(box), count, wipe);
+  let toTop = false;
+  // 오른쪽 막대. 얼마나 남았는지 보이고, 잡고 끌면 빨리 넘어간다
+  function slider(list) {
+    const bar = el("div", "msc-bar"), i = el("i"); bar.append(i); let from = null;
+    const draw = () => { const h = list.clientHeight, all = list.scrollHeight; bar.hidden = all <= h + 2; if (bar.hidden) return; const t = Math.max(30, (h - 8) * h / all); i.style.height = `${t}px`; i.style.transform = `translateY(${4 + (h - 8 - t) * list.scrollTop / (all - h)}px)`; };
+    const to = (e) => { const r = bar.getBoundingClientRect(), k = r.height / (bar.offsetHeight || 1) || 1, t = i.offsetHeight, room = bar.offsetHeight - 8 - t; list.scrollTop = ((e.clientY - r.top) / k - 4 - from) / (room || 1) * (list.scrollHeight - list.clientHeight); };
+    bar.addEventListener("pointerdown", (e) => { e.preventDefault(); const r = i.getBoundingClientRect(), k = r.height / (i.offsetHeight || 1) || 1, y = (e.clientY - r.top) / k; from = y >= 0 && y <= i.offsetHeight ? y : i.offsetHeight / 2; bar.setAttribute("data-drag", ""); try { bar.setPointerCapture(e.pointerId); } catch { /* 손이 떨어졌다 */ } to(e); });
+    bar.addEventListener("pointermove", (e) => { if (from !== null) to(e); }); for (const n of ["pointerup", "pointercancel"]) bar.addEventListener(n, () => { from = null; bar.removeAttribute("data-drag"); });
+    list.addEventListener("scroll", draw, { passive: true }); list.__bar = draw; return bar;
+  }
 
   function close() {
-    view = "closed"; browse = false; menuId = confirmId = null; form = null; error = ""; pending = null;
+    view = "closed"; browse = false; menuId = confirmId = null; form = null; error = ""; pending = null; word = box.value = ""; panel.style.minHeight = "";
     render();
   }
   function send(msg) {
@@ -1338,6 +1366,7 @@ export function setup(ctx) {
       }
       list.append(menu);
     });
+    count.textContent = query() ? `${rows.length}개` : items.length ? `${items.length}개` : ""; wipe.hidden = !word;
     if (!rows.length) list.append(el("div", "msc-empty", !loaded ? (tries > 8 ? "단축어를 아직 못 불러왔어요. 저장한 단축어는 지워지지 않았어요. 새로고침해 보세요." : "단축어를 불러오는 중이에요…") : items.length ? "맞는 단축어가 없어요." : "아직 단축어가 없어요."));
     const foot = el("div", "msc-foot");
     foot.append(
@@ -1345,10 +1374,10 @@ export function setup(ctx) {
       btn("문자", "", () => { close(); sms.openApp(); }),
       btn("백업", "", () => { form = { text: "" }; view = "bulk"; error = ""; render(); }),
       el("span", "msc-sp"),
-      btn("+ 추가", "main", () => { form = { name: browse || !token ? "" : token.q, desc: "", content: "" }; view = "form"; error = ""; render(); page.querySelector('[data-k="name"]')?.focus(); }),
+      btn("+ 추가", "main", () => { form = { name: query(), desc: "", content: "" }; view = "form"; error = ""; render(); page.querySelector('[data-k="name"]')?.focus(); }),
     );
     if (error) foot.prepend(el("p", "msc-err", error));
-    return [list, foot];
+    const mid = el("div", "msc-mid"); mid.append(list, slider(list)); return [mid, foot];
   }
   function input(label, key, opts = {}) {
     const wrap = el("label", opts.area ? "msc-tx" : ""), n = document.createElement(opts.area ? "textarea" : "input");
@@ -1399,7 +1428,7 @@ export function setup(ctx) {
     const box = area.getBoundingClientRect(), k = area.offsetHeight ? box.height / area.offsetHeight || 1 : 1, chat = area.closest('[data-component="ChatView"]'), top = Math.max(0, chat ? chat.getBoundingClientRect().top : 0);
     let head = top; for (const n of chat?.querySelectorAll('[data-spindle-mount="chat_column_top"] *') || []) { const r = n.getBoundingClientRect(); if (r.height && r.bottom <= top + 90 * k) head = Math.max(head, r.bottom); }
     const room = (from) => (box.top - from) / k - 16, h = Math.round(Math.max(120, Math.min(480, room(head) >= 200 ? room(head) : room(top))));
-    if (h !== fitted) { fitted = h; panel.style.setProperty("--msc-h", `${h}px`); if (view === "list") panel.querySelector("[data-on]")?.scrollIntoView({ block: "nearest" }); }
+    if (h !== fitted) { fitted = h; panel.style.setProperty("--msc-h", `${h}px`); if (view === "list") { const l = panel.querySelector(".msc-list"); if (active) panel.querySelector("[data-on]")?.scrollIntoView({ block: "nearest" }); l?.__bar?.(); } }
   }
   const page = el("div", "msc-page"); page.hidden = true; page.setAttribute("role", "dialog"); page.setAttribute("aria-modal", "true"); document.body.append(page);
   const fitPage = () => { const vv = window.visualViewport; if (!vv || page.hidden) return; const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lumiverse-ui-scale")) || 1, cut = window.innerHeight - vv.height > 120; page.toggleAttribute("data-cut", cut); page.style.height = cut ? `${vv.height / scale}px` : ""; page.style.bottom = cut ? "auto" : ""; page.style.top = cut ? `${vv.offsetTop / scale}px` : ""; };
@@ -1421,16 +1450,18 @@ export function setup(ctx) {
     }
     page.replaceChildren();
     if (view === "closed") { panel.replaceChildren(); return; }
-    const scroll = panel.querySelector(".msc-list")?.scrollTop ?? 0;
+    const scroll = toTop ? 0 : panel.querySelector(".msc-list")?.scrollTop ?? 0; toTop = false;
     const parts = renderList();
     if (!granted) {
       const warn = el("div", "msc-warn");
       warn.append(el("span", "", "단축어가 AI에게 전달되려면 허용이 한 번 필요해요."), btn("허용하기", "main", ask));
       parts.unshift(warn);
     }
-    panel.replaceChildren(...parts);
+    // 검색칸은 그대로 두고 나머지만 바꾼다. 다시 만들면 한글을 치다가 끊긴다
+    if (finder.parentNode !== panel) panel.replaceChildren(finder); else for (const n of [...panel.children]) if (n !== finder) n.remove();
+    panel.append(...parts);
     const list = panel.querySelector(".msc-list");
-    if (list) list.scrollTop = scroll;
+    if (list) { list.scrollTop = scroll; list.__bar?.(); }
     refit();
   }
 
@@ -1449,12 +1480,15 @@ export function setup(ctx) {
     const st = composer.getState();
     sms.chatChanged(st.chatId); note.chatChanged(st.chatId);
     if (!st.mounted) { if (view !== "closed") close(); return; }
+    if (view === "list" && document.activeElement === box) return; // 검색칸에 쓰는 중
     const f = field();
     const caret = f && document.activeElement === f && f.value === st.text ? f.selectionStart : st.text.length;
     const next = findQuery(st.text, caret);
     if (!next) { token = null; dismissed = -1; if (view === "list" && !browse) close(); return; }
     if (next.start === dismissed) { token = next; return; }
-    if (!token || token.q !== next.q) active = 0;
+    // 같은 글자 그대로면 다시 그리지 않는다. 목록을 밀고 있을 때 끊기지 않게
+    if (view === "list" && !browse && token && token.q === next.q && token.start === next.start) { token = next; return; }
+    if (!token || token.q !== next.q) { active = 0; toTop = true; word = box.value = ""; }
     token = next; browse = false;
     view = "list"; menuId = null;
     render();
@@ -1468,7 +1502,7 @@ export function setup(ctx) {
       if (view !== "list") { back(); return; }
       dismissed = token ? token.start : -1; close(); return;
     }
-    if (view !== "list" || e.target !== field()) return;
+    if (view !== "list" || (e.target !== field() && e.target !== box)) return;
     const rows = shown();
     if (!rows.length || !["ArrowDown", "ArrowUp", "Enter", "Tab"].includes(e.key)) return;
     if (e.key === "Enter" && e.shiftKey) return;
