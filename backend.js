@@ -1229,7 +1229,7 @@ export function recall(messages, me) {
   if (ai.length < 3 || !ai.some((m) => m.content.replace(FENCE, "").search(NAME_LINE) >= 0)) return messages;
   const cut = (t, n) => (t.length > n ? t.slice(0, n).trim() + "…" : t);
   const said = hist.filter((m) => m.role === "user").slice(0, -1).map((m) => cut(m.content.replace(/(^|\s)[/／][가-힣A-Za-z]+/g, " ").replace(/\s+/g, " ").trim(), 180)).filter((t) => t.length > 5).slice(-14);
-  const asked = [], texts = [];
+  const asked = [], texts = []; const board = ai.slice(-6).some((m) => /^[ \t]*(?:r\/\w+|레딧)[ \t]*[:：]/m.test(m.content));
   for (const m of ai) {
     for (const x of m.content.replace(FENCE, "").matchAll(QUOTE)) for (const q of x[2].match(/[^.!?]+\?+/g) || []) { const k = q.replace(/\s+/g, " ").trim().replace(/^['’]+/, ""); if (k.length > 11 && !asked.some((a) => a.k === k)) asked.push({ n: x[1].trim(), k }); }
     for (const f of m.content.matchAll(FENCE)) { if (!/^```\s*PHONE/i.test(f[0])) continue; const s = /^\s*(?:문자|Text|Message)\s*[:：]\s*([^\n]{1,30}?)\s+[-–—]\s+([^\n]+)/m.exec(f[1]); texts.push(s && !/^(?:없음|None\b)/i.test(s[1]) ? { n: s[1].trim(), k: cut(s[2].trim(), 110) } : null); }
@@ -1243,7 +1243,7 @@ export function recall(messages, me) {
 - 위에 있는 질문, 놀람, 농담을 같은 뜻으로 되풀이하지 않는다. 이미 들은 사실은 아는 상태에서 반응한다.
 - 쓰기 전에 지난 대화에서 지금 장소, 시각, 진행 중인 일, 누가 무엇을 언제 알게 됐는지를 확인하고 그대로 잇는다. 끝난 일을 다시 시작하거나 없던 사정을 만들지 않는다.
 - 상태창의 문자는 새 용건이 있을 때만 쓴다. 같은 재촉이나 비슷한 문장은 쓰지 않고, 새 용건이 없으면 비워 두는 표기(없음 또는 None)를 쓴다.${nag ? ` ${nag}의 문자는 연달아 왔으므로 이번에는 쓰지 않는다.` : ""}
-- 괄호 안 한국어 뜻에서 she, he를 모두 "걔"로 옮기지 않는다. 부모님은 엄마, 아빠, 어머니, 아버지로, 교수와 코치는 그 호칭으로 옮긴다.`);
+${board ? "- 상태창의 게시판 글에 인물이 나오면, 이야기에서 실제로 밖에 나가 남의 눈에 띈 일만 쓴다. 말로만 꺼낸 일, 계획만 한 일, 아직 가지 않은 곳에서 봤다는 글은 쓰지 않는다. 인물들이 집 안이나 둘만의 자리에 있으면 인물이 나오지 않는 그 동네의 다른 글을 쓴다.\n- 지난 상태창의 게시판 글은 모르는 사람이 올린 소문이다. 본문에서 일어나지 않은 일이면 없던 일로 본다.\n" : ""}- 괄호 안 한국어 뜻에서 she, he를 모두 "걔"로 옮기지 않는다. 부모님은 엄마, 아빠, 어머니, 아버지로, 교수와 코치는 그 호칭으로 옮긴다.`);
   return [...messages, { role: "system", content: `[잊지 말 것]\n지난 대화에서 뽑은 메모다. 답장에 그대로 옮겨 적지 않는다.\n\n${part.join("\n\n")}`.replaceAll("{{user}}", me || "사용자 캐릭터") }];
 }
 
